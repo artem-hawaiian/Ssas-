@@ -13,6 +13,11 @@
         peashooter_shoot: 'gorox boom.gif',
         zombie: ZOMBIE_WALK_URL,
         zombie_eat: ZOMBIE_EAT_URL,
+        giga: '11289.gif',
+        giga_attack: '11286 (1).gif',
+        micro: '11285.gif',
+        micro_eat: '11288.gif',
+        kamikaze: '11284.gif',
         cone_zombie: CONE_ZOMBIE_WALK_URL,
         cone_zombie_eat: CONE_ZOMBIE_EAT_URL,
         projectile: 'yshlepak gun.webp',
@@ -247,8 +252,7 @@
             this.init();
             this.preloadAssets();
         }
-
-        adjustScale() {
+                adjustScale() {
             const visualW = (window.visualViewport && window.visualViewport.width) || document.documentElement.clientWidth || window.innerWidth;
             const visualH = (window.visualViewport && window.visualViewport.height) || document.documentElement.clientHeight || window.innerHeight;
             const scale = Math.min(visualW / 1280, visualH / 800) * this._zoom;
@@ -434,8 +438,11 @@
             startBtn.addEventListener('click', () => {
                 this.audioManager.stopMenuMusic();
                 menu.classList.add('hidden');
-                this.startGame();
-                if (this.audioManager.musicEnabled) this.audioManager.playBackground();
+                if (window.Locations) window.Locations.open();
+                else {
+                    this.startGame();
+                    if (this.audioManager.musicEnabled) this.audioManager.playBackground();
+                }
             });
             const shopBtn = document.getElementById('shopBtn');
             if (shopBtn) {
@@ -460,7 +467,7 @@
             this.setupZoom();
             this.renderSeedBank();
             this.renderToolsPanel();
-            document.addEventListener('click', (e) => {
+                        document.addEventListener('click', (e) => {
                 const target = e.target.closest('button, .pause-menu-btn, .tutorial-speech-next, .tutorial-speech-close, .seed, .shop-slot, .sun, .pause-btn, .shop-btn, .start-btn, .tool-slot');
                 if (target) {
                     this.audioManager.playSound('click');
@@ -690,441 +697,137 @@
                         cell.classList.remove('occupied');
                     }
                 }
-                this.toolCooldowns.brick = Date.now() + 30000;
-                this.audioManager.playSound('boom');
-                this.selectedTool = null;
-                this.dom.ghostPlant.style.display = 'none';
-                this.updateToolButtons();
+                                this.roundWon = true;
+                this.stopAllTimers();
+                this.audioManager.stopBackground();
+                this.audioManager.playSound('win');
+                window.Locations.onLevelComplete(this.locationId, this.levelNum);
+                setTimeout(() => this.returnToMenu(), 1200);
+                return;
             }
-        }
-
-        getScale() { return this._scale || 1; }
-        isOnCooldown(type) { return Date.now() < this.plantCooldowns[type]; }
-
-        getPlantCost(type) {
-            if (type === 'sunflower') return 50;
-            if (type === 'peashooter') return 100;
-            if (type === 'egg') return 50;
-            if (type === 'ushlepok') return 150;
-            if (type === 'mina') return 25;
-            return 0;
-        }
-
-        getPlantImage(type) {
-            if (type === 'sunflower') return IMAGES.sunflower;
-            if (type === 'peashooter') return IMAGES.peashooter;
-            if (type === 'egg') return IMAGES.egg;
-            if (type === 'ushlepok') return IMAGES.ushlepok_idle;
-            if (type === 'mina') return IMAGES.mina_sleep;
-            return '';
-        }
-
-        togglePlantSelection(type) {
-            if (!this.gameRunning || this.isPaused) return;
-            const cost = this.getPlantCost(type);
-            if (this.sunCount < cost) return;
-            if (this.isOnCooldown(type)) return;
-            if (this.selectedPlant === type) {
-                this.selectedPlant = null;
-                this.dom.ghostPlant.style.display = 'none';
-            } else {
-                this.selectedPlant = type;
-                this.selectedTool = null;
-                this.dom.ghostPlant.src = this.getPlantImage(type);
-            }
-            this.updateSeedButtons();
-            this.updateToolButtons();
-        }
-
-        updateSeedButtons() {
-            const seeds = this.dom.seeds || {};
-            const sun = this.sunCount;
-            Object.keys(seeds).forEach(type => {
-                const seed = seeds[type];
-                const cost = this.getPlantCost(type);
-                seed.classList.toggle('selected', this.selectedPlant === type);
-                seed.classList.toggle('disabled', sun < cost || this.isOnCooldown(type));
-            });
-        }
-
-        updateCooldownVisuals() {
-            const now = Date.now();
-            const cooldowns = this.dom.cooldowns || {};
-            const bonus = (window.Account && window.Account.data && window.Account.data.upgrades && window.Account.data.upgrades.cooldown) || 0;
-            const reduction = Math.min(0.5, bonus * 0.05);
-            for (const type of ALL_PLANT_TYPES) {
-                const el = cooldowns[type];
-                if (!el) continue;
-                const total = PLANT_COOLDOWNS[type] * (1 - reduction);
-                const remaining = this.plantCooldowns[type] - now;
-                el.style.height = remaining > 0 ? ((remaining / total) * 100) + '%' : '0%';
-            }
-        }
-
-        onCellClick(cell) {
-            if (!this.gameRunning || !this.selectedPlant || this.isPaused) return;
-            const row = parseInt(cell.dataset.row, 10);
-            const col = parseInt(cell.dataset.col, 10);
-            if (this.plants[row][col]) return;
-            const cost = this.getPlantCost(this.selectedPlant);
-            if (this.sunCount < cost) return;
-            if (this.isOnCooldown(this.selectedPlant)) return;
-            const plantedType = this.selectedPlant;
-            this.sunCount -= cost;
-            const bonus = (window.Account && window.Account.data && window.Account.data.upgrades && window.Account.data.upgrades.cooldown) || 0;
-            const reduction = Math.min(0.5, bonus * 0.05);
-            this.plantCooldowns[plantedType] = Date.now() + PLANT_COOLDOWNS[plantedType] * (1 - reduction);
-            this.updateSunDisplay();
-            this.audioManager.playSound('planting');
-            this.plantOnCell(row, col, plantedType);
-            this.selectedPlant = null;
-            this.dom.ghostPlant.style.display = 'none';
-            this.updateSeedButtons();
-        }
-
-        updateSunDisplay() {
-            if (this.dom.sunCount) this.dom.sunCount.textContent = this.sunCount;
-            this.updateSeedButtons();
-        }
-
-        flashElement(element, className, duration = 300) {
-            if (!element) return;
-            element.classList.add(className);
-            setTimeout(() => element.classList.remove(className), duration);
-        }
-
-        spawnSun() {
-            if (!this.gameRunning || this.isPaused) return;
-            const row = Math.floor(Math.random() * this.rows);
-            const col = Math.floor(Math.random() * (this.cols - 1));
-            const sun = document.createElement('img');
-            sun.src = IMAGES.sun;
-            sun.className = 'sun';
-            const rowElement = document.querySelector(`.row[data-row="${row}"]`);
-            if (!rowElement) return;
-            const sunX = col * this.cellWidth + this.cellWidth / 2 - 20;
-            sun.style.left = `${sunX}px`;
-            sun.style.top = '-50px';
-            sun.style.cursor = 'pointer';
-            sun.addEventListener('click', (e) => { e.stopPropagation(); this.collectSun(sun); });
-            rowElement.appendChild(sun);
-            this.suns.push(sun);
-            let y = -50;
-            const fallInterval = setInterval(() => {
-                if (!this.gameRunning || this.isPaused) { clearInterval(fallInterval); return; }
-                y += 3;
-                sun.style.top = `${y}px`;
-                if (y >= row * this.cellHeight + this.cellHeight / 2 - 20) {
-                    clearInterval(fallInterval);
-                    setTimeout(() => {
-                        if (sun.parentNode) {
-                            sun.classList.add('sun-fade-out');
-                            setTimeout(() => { if (sun.parentNode) sun.remove(); }, 500);
-                        }
-                    }, 10000);
+            if (this.currentRound >= 3) {
+                this.gameRunning = false;
+                this.roundWon = true;
+                this.stopAllTimers();
+                this.audioManager.stopBackground();
+                this.audioManager.playSound('win');
+                if (window.Account && window.Account.data) {
+                    window.Account.data.totalWins = (window.Account.data.totalWins || 0) + 1;
+                    window.Account.emit();
                 }
-            }, 30);
-            this.intervals.push(fallInterval);
-        }
-
-        collectSun(sunElement) {
-            if (!this.gameRunning || !sunElement.parentNode || this.isPaused) return;
-            this.sunCount += 25;
-            this.updateSunDisplay();
-            this.audioManager.playSound('sunPickup');
-            sunElement.remove();
-            const index = this.suns.indexOf(sunElement);
-            if (index > -1) this.suns.splice(index, 1);
-        }
-
-        resetField() {
-            if (this.spawnTimeout) { clearTimeout(this.spawnTimeout); this.spawnTimeout = null; }
-            this.selectedPlant = null;
-            this.selectedTool = null;
-            if (this.dom.ghostPlant) this.dom.ghostPlant.style.display = 'none';
-            this.sunCount = 150;
-            this.updateSunDisplay();
-            this.plantCooldowns = { sunflower: 0, peashooter: 0, egg: 0, ushlepok: 0, mina: 0 };
-            this.toolCooldowns = { shovel: 0, brick: 0 };
-            this.updateCooldownVisuals();
-            this.zombies.forEach(z => { if (z.element) z.element.remove(); });
-            this.zombies = [];
-            this.projectiles.forEach(p => { if (p.element) p.element.remove(); });
-            this.projectiles = [];
-            this.suns.forEach(s => { if (s.parentNode) s.remove(); });
-            this.suns = [];
-            document.querySelectorAll('.sun, .projectile, .zombie, .explosion, .particle').forEach(el => el.remove());
-            try { this.createLawn(); } catch (e) {}
-            try { this.createMowers(); } catch (e) {}
-            try { this.renderSeedBank(); } catch (e) {}
-            try { this.renderToolsPanel(); } catch (e) {}
-        }
-
-        stopAllTimers() {
-            this.intervals.forEach(clearInterval);
-            this.timeouts.forEach(clearTimeout);
-            this.intervals = [];
-            this.timeouts = [];
-            if (this.spawnTimeout) { clearTimeout(this.spawnTimeout); this.spawnTimeout = null; }
-            if (this._gameOverTimeout) { clearTimeout(this._gameOverTimeout); this._gameOverTimeout = null; }
-        }
-
-        gameOver() {
-            if (!this.gameRunning) return;
-            this.gameRunning = false;
-            this.stopAllTimers();
-            this.audioManager.stopBackground();
-            this.audioManager.playSound('gameover');
-            if (this.dom.lawnContainer) this.dom.lawnContainer.style.display = 'none';
-            if (this.dom.topBar) this.dom.topBar.style.display = 'none';
-            if (this.dom.toolsPanel) this.dom.toolsPanel.style.display = 'none';
-            const go = this.dom.gameOverScreen;
-            if (go) go.classList.remove('hidden');
-            this._gameOverTimeout = setTimeout(() => {
-                if (go && !go.classList.contains('hidden')) {
-                    go.classList.add('hidden');
+                setTimeout(() => {
                     this.returnToMenu();
-                }
-            }, 4000);
-        }
-
-        returnToMenu() {
-            this.gameRunning = false;
-            this.isPaused = false;
-            this.stopAllTimers();
-            if (this.dom.pauseMenu) this.dom.pauseMenu.classList.remove('open');
-            if (this.dom.progressContainer) this.dom.progressContainer.style.display = 'none';
-            const go = this.dom.gameOverScreen;
-            if (go) go.classList.add('hidden');
-            document.querySelectorAll('.zombie, .projectile, .sun, .explosion, .particle, .mower').forEach(el => el.remove());
-            const headEls = this.dom.gameContainer.querySelectorAll('img[data-win-head]');
-            headEls.forEach(el => el.remove());
-            try { this.resetField(); } catch (e) { console.error('resetField error', e); }
-            if (this.dom.lawnContainer) this.dom.lawnContainer.style.display = 'none';
-            if (this.dom.topBar) this.dom.topBar.style.display = 'none';
-            if (this.dom.toolsPanel) this.dom.toolsPanel.style.display = 'none';
-            if (this.dom.menuOverlay) this.dom.menuOverlay.classList.remove('hidden');
-
-            const startBtn = document.getElementById('startBtn');
-            const shopBtn = document.getElementById('shopBtn');
-            const shop2Btn = document.getElementById('shop2Btn');
-            if (startBtn) startBtn.style.display = 'block';
-            if (shopBtn) shopBtn.style.display = 'block';
-            const wins = (window.Account && window.Account.data && window.Account.data.totalWins) || 0;
-            const hasEchpochmak = window.Account && window.Account.data && window.Account.data.purchasedPlants && window.Account.data.purchasedPlants.includes('echpochmak');
-            if (shop2Btn && (wins >= 3 || hasEchpochmak)) {
-                shop2Btn.style.display = 'block';
+                }, 2000);
+                return;
             }
-
-            if (window.Tutorial && window.Tutorial.refreshButtons) {
-                try { window.Tutorial.refreshButtons(); } catch (e) {}
-            }
-            this.audioManager.playMenuMusic();
-        }
-
-        winGame() {
-            if (!this.gameRunning || this.roundWon) return;
-            this.gameRunning = false;
             this.roundWon = true;
+            this.gameRunning = false;
             this.stopAllTimers();
             this.audioManager.stopBackground();
             this.audioManager.playSound('win');
-            if (window.Account && window.Account.data) {
-                window.Account.data.round = (window.Account.data.round || 1) + 1;
-                if (window.Account.data.round > window.Account.data.progress.bestWave) {
-                    window.Account.data.progress.bestWave = window.Account.data.round;
-                }
-                window.Account.data.totalWins = (window.Account.data.totalWins || 0) + 1;
-                window.Account.emit();
-            }
-            if (window.Account && window.Account.data && window.Account.data.totalWins >= 3) {
-                const shop2Btn = document.getElementById('shop2Btn');
-                if (shop2Btn) shop2Btn.style.display = 'block';
-                if (window.TutorialEchpochmak) {
-                    setTimeout(() => {
-                        if (window.TutorialEchpochmak) window.TutorialEchpochmak.start();
-                    }, 1500);
-                }
-            }
-            setTimeout(() => {
-                this.returnToMenu();
-            }, 1500);
+            this.showRoundWinScreen();
         }
 
         startGame() {
-            if (this.dom.lawnContainer) this.dom.lawnContainer.style.display = '';
-            if (this.dom.topBar) this.dom.topBar.style.display = '';
-            if (this.dom.toolsPanel) this.dom.toolsPanel.style.display = 'flex';
+            this.locationId = null;
+            this.levelNum = null;
+            const campaign = window.Locations && window.Locations.getCurrentLevel();
+            this.locationId = campaign ? campaign.locId : null;
+            this.levelNum = campaign ? campaign.levelNum : null;
+            this.totalZombies = campaign ? 8 + (campaign.levelNum - 1) * 4 : TOTAL_ZOMBIES;
+            this.roundWon = false;
+            this.currentRound = 1;
+            this.mainWaveZombies = this.totalZombies;
+            this.bonusWaveZombies = 0;
+            this.bonusWaveSpawned = false;
             this.gameRunning = true;
             this.isPaused = false;
-            this.roundWon = false;
+            if (this.dom.menuOverlay) this.dom.menuOverlay.classList.add('hidden');
+            if (this.dom.gameOverScreen) this.dom.gameOverScreen.classList.add('hidden');
+            if (this.dom.lawnContainer) this.dom.lawnContainer.style.display = 'flex';
+            if (this.dom.topBar) this.dom.topBar.style.display = 'flex';
+            if (this.dom.toolsPanel) this.dom.toolsPanel.style.display = 'flex';
+            if (this.dom.progressContainer) this.dom.progressContainer.style.display = 'block';
+            if (this.dom.pauseMenu) this.dom.pauseMenu.classList.remove('open');
+            if (window.Locations) window.Locations.applyLocationVisual(this.locationId);
+            this.resetField();
             this.spawnedZombies = 0;
             this.killedZombies = 0;
             this.firstZombieEntered = false;
-            this.toolCooldowns = { shovel: 0, brick: 0 };
-            this.bonusWaveSpawned = false;
-            this.recalcCellSize();
-            const currentRound = (window.Account && window.Account.data && window.Account.data.round) ? window.Account.data.round : 1;
-            this.currentRound = currentRound;
-
-            if (currentRound >= 3) {
-                this.mainWaveZombies = 10;
-                this.bonusWaveZombies = 10;
-                this.totalZombies = this.mainWaveZombies + this.bonusWaveZombies;
-            } else {
-                this.mainWaveZombies = TOTAL_ZOMBIES + (currentRound - 1) * 5;
-                this.bonusWaveZombies = 0;
-                this.totalZombies = this.mainWaveZombies;
-            }
-
-            if (this.dom.progressContainer) this.dom.progressContainer.style.display = 'block';
+            this.roundWon = false;
             this.updateProgressBar();
+            this.audioManager.stopMenuMusic();
+            if (this.audioManager.musicEnabled) this.audioManager.playBackground();
+            this.startSunSpawner();
+            this.startZombieSpawner();
+            this.startCooldownUpdater();
+        }
 
-            const spawnNext = () => {
-                if (!this.gameRunning) return;
-                if (this.isPaused) {
-                    this.spawnTimeout = setTimeout(spawnNext, 1000);
-                    return;
-                }
-                if (this.spawnedZombies >= this.mainWaveZombies) return;
-                this.spawnZombie();
-                this.spawnedZombies++;
-                const minDelay = Math.max(1500, 3000 - (currentRound - 1) * 250);
-                const nextDelay = minDelay + Math.random() * 3500;
-                this.spawnTimeout = setTimeout(spawnNext, nextDelay);
-            };
-            this.spawnTimeout = setTimeout(spawnNext, 20000);
+        startSunSpawner() {
+            const interval = setInterval(() => {
+                if (this.gameRunning && !this.isPaused) this.spawnSun();
+            }, 7000);
+            this.intervals.push(interval);
+        }
 
-            const sunInterval = setInterval(() => { if (this.gameRunning && !this.isPaused) this.spawnSun(); }, 5000);
-            this.intervals.push(sunInterval);
-
-            const gameLoop = setInterval(() => {
+        startCooldownUpdater() {
+            const interval = setInterval(() => {
                 if (!this.gameRunning || this.isPaused) return;
-                this.checkPeashooters();
-                this.checkSunflowers();
-                this.checkUshlepoks();
-                this.checkMinas();
                 this.updateCooldownVisuals();
                 this.updateToolCooldownVisuals();
             }, 100);
-            this.intervals.push(gameLoop);
+            this.intervals.push(interval);
         }
 
-        updateProgressBar() {
-            if (!this.dom.progressBar || !this.dom.progressHead) return;
-            let pct;
-            if (this.currentRound >= 3 && this.bonusWaveZombies > 0) {
-                if (this.killedZombies < this.mainWaveZombies) {
-                    pct = (this.killedZombies / this.mainWaveZombies) * 80;
-                } else {
-                    const bonusKilled = this.killedZombies - this.mainWaveZombies;
-                    pct = 80 + (bonusKilled / this.bonusWaveZombies) * 20;
-                }
-            } else {
-                pct = (this.killedZombies / this.totalZombies) * 100;
-            }
-            pct = Math.min(100, pct);
-            this.dom.progressBar.style.width = pct + '%';
-            this.dom.progressHead.style.right = pct + '%';
-
-            if (this.currentRound >= 3 && !this.bonusWaveSpawned && this.killedZombies >= this.mainWaveZombies) {
-                this.bonusWaveSpawned = true;
-                this.spawnBonusWave();
-            }
-
-            if (pct >= 100 && !this.roundWon && this.gameRunning) {
-                this.winGame();
-            }
-        }
-
-        spawnBonusWave() {
-            const rows = this.rows;
-            const totalBonus = this.bonusWaveZombies;
-            const perRow = Math.floor(totalBonus / rows);
-            const extra = totalBonus % rows;
-            const rowPlan = [];
-            for (let r = 0; r < rows; r++) {
-                rowPlan.push(perRow + (r < extra ? 1 : 0));
-            }
-
-            const spawnOne = () => {
-                if (!this.gameRunning) return;
-                let rowToSpawn = -1;
-                for (let r = 0; r < rows; r++) {
-                    if (rowPlan[r] > 0) {
-                        rowToSpawn = r;
-                        rowPlan[r]--;
-                        break;
-                    }
-                }
-                if (rowToSpawn === -1) return;
+        startZombieSpawner() {
+            if (!this.gameRunning || this.isPaused) return;
+            if (this.spawnedZombies >= this.totalZombies) return;
+            const delay = Math.max(1800, 6500 - this.spawnedZombies * 250);
+            this.spawnTimeout = setTimeout(() => {
+                if (!this.gameRunning || this.isPaused) return;
+                const rowToSpawn = Math.floor(Math.random() * this.rows);
                 this.spawnZombieAtRow(rowToSpawn);
                 this.spawnedZombies++;
-                if (rowPlan.some(c => c > 0)) {
-                    setTimeout(spawnOne, 800 + Math.random() * 1200);
-                }
-            };
-            spawnOne();
+                this.startZombieSpawner();
+            }, delay);
         }
 
         spawnZombieAtRow(row) {
-            if (!this.gameRunning) return;
-            const isCone = Math.random() < 0.35;
-            const zombie = document.createElement('img');
-            zombie.src = isCone ? IMAGES.cone_zombie : IMAGES.zombie;
-            zombie.className = 'zombie';
-            const rowElement = document.querySelector(`.row[data-row="${row}"]`);
-            if (!rowElement) return;
-            const logicalRowWidth = this.cols * this.cellWidth;
-            const startX = logicalRowWidth + (this.cellWidth * 2);
-            zombie.style.left = `${startX}px`;
-            zombie.style.top = `${this.cellHeight / 2 - 70}px`;
-            rowElement.appendChild(zombie);
-
-            const zombieObj = {
-                id: Date.now() + Math.random(),
-                row,
-                x: startX,
-                hp: isCone ? CONE_HP : ZOMBIE_HP,
-                maxHp: isCone ? CONE_HP : ZOMBIE_HP,
-                hasCone: isCone,
-                element: zombie,
-                alive: true,
-                speed: 0.67,
-                eating: false,
-                damageInterval: null,
-                eatingPlantCol: -1,
-                hasEntered: false
-            };
-            this.zombies.push(zombieObj);
-            this.moveZombie(zombieObj);
+            if (typeof this.spawnZombie === 'function') {
+                this.spawnZombie(row);
+            }
         }
-    }
 
-    window.AudioManager = AudioManager;
-    window.Game = Game;
-    window.IMAGES = IMAGES;
-    window.AUDIO_FILES = AUDIO_FILES;
-    window.PLANT_COOLDOWNS = PLANT_COOLDOWNS;
-    window.CONE_HP = CONE_HP;
-    window.ZOMBIE_HP = ZOMBIE_HP;
-    window.USHLEPOK_CHEW_TIME = USHLEPOK_CHEW_TIME;
-    window.USHLEPOK_BITE_TIME = USHLEPOK_BITE_TIME;
-    window.USHLEPOK_SHOOT_DELAY = USHLEPOK_SHOOT_DELAY;
-    window.USHLEPOK_SHOOT_DAMAGE = USHLEPOK_SHOOT_DAMAGE;
-    window.USHLEPOK_RANGE_CELLS = USHLEPOK_RANGE_CELLS;
-    window.EGG_KRUMI_CHANCE = EGG_KRUMI_CHANCE;
-    window.MINA_ARM_TIME = MINA_ARM_TIME;
-    window.MINA_DAMAGE = MINA_DAMAGE;
-    window.MINA_HP = MINA_HP;
-    window.MINA_DAMAGE_SECOND = MINA_DAMAGE_SECOND;
-    window.MINA_SECOND_HIT_DELAY = MINA_SECOND_HIT_DELAY;
-    window.ALL_PLANT_TYPES = ALL_PLANT_TYPES;
-    window.addEventListener('load', () => {
-        window.__game = new window.Game();
-        setTimeout(() => { if (window.__game) window.__game.adjustScale(); }, 100);
-        window.addEventListener('orientationchange', () => {
-            setTimeout(() => { if (window.__game) window.__game.adjustScale(); }, 300);
-        });
-    });
-})();
+        showRoundWinScreen() {
+            const overlay = document.createElement('div');
+            overlay.className = 'round-win-overlay';
+            overlay.innerHTML = '<div class="round-win-title">УРОВЕНЬ ПРОЙДЕН!</div><div class="round-win-subtitle">Готовься к следующей волне</div>';
+            this.dom.gameContainer.appendChild(overlay);
+            const timer = setTimeout(() => {
+                overlay.remove();
+                this.currentRound++;
+                this.roundWon = false;
+                this.resetField();
+                this.gameRunning = true;
+                this.totalZombies = TOTAL_ZOMBIES;
+                this.mainWaveZombies = TOTAL_ZOMBIES;
+                this.spawnedZombies = 0;
+                this.killedZombies = 0;
+                this.startZombieSpawner();
+                this.audioManager.playBackground();
+            }, 2500);
+            this.timeouts.push(timer);
+        }
+
+        updateProgressBar() {
+            const bar = this.dom.progressBar;
+            const head = this.dom.progressHead;
+            if (!bar || !head) return;
+            const total = Math.max(1, this.totalZombies);
+            const percent = Math.min(100, (this.killedZombies / total) * 100);
+            bar.style.width = percent + '%';
+            head.style.left = percent + '%';
+            if (this.killedZombies >= this.totalZombies && this.spawnedZombies >= this.totalZombies && this.zombies.length === 0) {
+                this.winGame();
+            }
+        }
