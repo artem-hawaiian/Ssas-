@@ -6,128 +6,858 @@
     <title>Plants vs Moderators</title>
     <link rel="icon" type="image/png" href="loil.png">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-        html, body { width: 100%; height: 100%; overflow: hidden; }
-        body { background: #000; display: flex; justify-content: center; align-items: center; font-family: 'Arial', sans-serif; position: fixed; inset: 0; touch-action: none; overscroll-behavior: none; }
-        .game-wrapper { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-        .game-container { width: 1280px; height: 800px; position: relative; display: flex; flex-direction: column; background: #5b8c4e; border: 4px solid #000; box-shadow: 0 0 30px rgba(0,0,0,0.8); overflow: hidden; transform-origin: center center; transform: scale(var(--game-scale, 1)); flex-shrink: 0; touch-action: none; will-change: transform; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-        .loading-screen { position: absolute; inset: 0; z-index: 6000; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.6s ease; }
-        .loading-screen.hidden { opacity: 0; pointer-events: none; }
-        .loading-video { width: 400px; max-width: 80%; height: auto; border-radius: 8px; pointer-events: none; }
-        .loading-progress { margin-top: 24px; color: #000; font-size: 20px; font-weight: 700; }
-        .loading-file { margin-top: 8px; color: #333; font-size: 13px; font-weight: 600; max-width: 80%; text-align: center; min-height: 18px; word-break: break-all; }
-        .loading-bar-wrap { position: relative; width: 600px; max-width: 80%; height: 40px; margin-top: 16px; background: #e0e0e0; border: 3px solid #000; border-radius: 6px; }
-        .loading-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(#8cd44a, #4c9a1c); border-radius: 3px; transition: width 0.2s linear; }
-        .loading-zombie { position: absolute; top: 50%; left: 0%; width: 64px; height: 64px; object-fit: contain; transform: translate(-50%, -60%); transition: left 0.2s linear; pointer-events: none; z-index: 2; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
 
-        .splash-screen { position: absolute; inset: 0; z-index: 5500; background: #000; display: flex; align-items: center; justify-content: center; transition: opacity 0.8s ease; pointer-events: none; }
-        .splash-screen.hidden { opacity: 0; }
-        .splash-logo { width: 280px; }
+        body {
+            background: #000000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Arial', sans-serif;
+            position: fixed;
+            inset: 0;
+            touch-action: none;
+            -ms-touch-action: none;
+            overscroll-behavior: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
 
-        .menu-overlay { position: absolute; inset: 0; z-index: 4500; background: #0a0a0a; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .menu-overlay.hidden { opacity: 0; pointer-events: none; }
-        .menu-bg { position: absolute; inset: 0; background-image: url('фон1.png'); background-size: cover; background-position: center; opacity: 0.95; }
-        .menu-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; max-width: 500px; padding: 20px; }
-        .start-btn { width: 360px; max-width: 80vw; cursor: pointer; transition: transform 0.15s ease; background: transparent; border: none; padding: 0; }
+        .game-wrapper {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 1280px;
+            height: 800px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: #5b8c4e;
+            margin: 0;
+            border: 4px solid #000000;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            overflow: hidden;
+            transform-origin: center center;
+            transform: scale(var(--game-scale, 1));
+            flex-shrink: 0;
+            touch-action: none;
+            -ms-touch-action: none;
+            will-change: transform;
+        }
+
+        .loading-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 6000;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.6s ease;
+        }
+        .loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .loading-video {
+            width: 400px;
+            max-width: 80%;
+            height: auto;
+            border-radius: 8px;
+            pointer-events: none;
+        }
+        .loading-progress {
+            margin-top: 24px;
+            color: #000000;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .loading-file {
+            margin-top: 8px;
+            color: #333333;
+            font-size: 13px;
+            font-weight: 600;
+            max-width: 80%;
+            text-align: center;
+            min-height: 18px;
+            word-break: break-all;
+        }
+        .loading-bar-wrap {
+            position: relative;
+            width: 600px;
+            max-width: 80%;
+            height: 40px;
+            margin-top: 16px;
+            background: #e0e0e0;
+            border: 3px solid #000000;
+            border-radius: 6px;
+            overflow: visible;
+        }
+        .loading-bar-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 0%;
+            background: linear-gradient(#8cd44a, #4c9a1c);
+            border-radius: 3px;
+            transition: width 0.2s linear;
+        }
+        .loading-zombie {
+            position: absolute;
+            top: 50%;
+            left: 0%;
+            width: 64px;
+            height: 64px;
+            object-fit: contain;
+            transform: translate(-50%, -60%);
+            transition: left 0.2s linear;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .splash-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 5500;
+            background: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s ease;
+            pointer-events: none;
+        }
+        .splash-screen.hidden {
+            opacity: 0;
+        }
+        .splash-logo {
+            width: 280px;
+            image-rendering: auto;
+        }
+
+        .menu-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 4500;
+            background: #0a0a0a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .menu-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .menu-bg {
+            position: absolute;
+            inset: 0;
+            background-image: url('фон1.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0.95;
+        }
+
+        .menu-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+        }
+
+        .start-btn {
+            width: 360px;
+            max-width: 80vw;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+            border: none;
+            outline: none;
+            background: transparent;
+            padding: 0;
+        }
         .start-btn:hover { transform: scale(1.05); }
-        .shop-buttons-row { display: flex; flex-direction: row; gap: 20px; align-items: center; justify-content: center; width: 100%; }
-        .shop-btn { width: 180px; max-width: 55vw; cursor: pointer; transition: transform 0.15s ease; }
+        .start-btn:active { transform: scale(0.95); }
+
+        .shop-buttons-row {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .shop-btn {
+            width: 180px;
+            max-width: 55vw;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+            margin-top: 0;
+            position: relative;
+            z-index: 5;
+        }
         .shop-btn:hover { transform: scale(1.05); }
+        .shop-btn:active { transform: scale(0.95); }
 
-        .pause-btn { position: absolute; top: 12px; right: 12px; z-index: 3000; width: 54px; height: 54px; cursor: pointer; background: none; border: none; }
-        .pause-btn img { width: 100%; height: 100%; object-fit: contain; }
-        .zoom-controls { position: absolute; top: 70px; right: 12px; z-index: 3000; display: flex; flex-direction: column; gap: 5px; }
-        .zoom-btn { width: 44px; height: 44px; background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; color: #fff; font-size: 24px; font-weight: bold; cursor: pointer; }
+        .pause-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 3000;
+            width: 54px;
+            height: 54px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            transition: transform 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pause-btn:hover { transform: scale(1.1); }
+        .pause-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
 
-        .pause-menu { position: absolute; inset: 0; z-index: 5200; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
+        .zoom-controls {
+            position: absolute;
+            top: 70px;
+            right: 12px;
+            z-index: 3000;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .zoom-btn {
+            width: 44px;
+            height: 44px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .zoom-btn:hover { background: rgba(0,0,0,0.7); }
+
+        .pause-menu {
+            position: absolute;
+            inset: 0;
+            z-index: 5200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.6);
+        }
         .pause-menu.open { display: flex; }
-        .pause-menu-bg { position: absolute; inset: 0; background-image: url('фонменю.png'); background-size: contain; background-position: center; background-repeat: no-repeat; z-index: 1; }
-        .pause-menu-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 15px; max-width: 350px; }
-        .pause-menu-item { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; }
-        .pause-menu-label { color: #fff; font-size: 16px; font-weight: bold; text-shadow: 1px 1px 2px #000; text-transform: uppercase; }
-        .pause-menu-btn { width: 100%; max-width: 250px; cursor: pointer; background: none; border: none; padding: 0; }
-        .pause-menu-btn img { width: 100%; max-height: 60px; object-fit: contain; display: block; }
+        .pause-menu-bg {
+            position: absolute;
+            inset: 0;
+            background-image: url('фонменю.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 1;
+        }
+        .pause-menu-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+            max-width: 350px;
+            margin: 0 auto;
+        }
+        .pause-menu-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            width: 100%;
+        }
+        .pause-menu-label {
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .pause-menu-btn {
+            width: 100%;
+            max-width: 250px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            transition: transform 0.15s ease;
+        }
+        .pause-menu-btn:hover { transform: scale(1.05); }
+        .pause-menu-btn img {
+            width: 100%;
+            height: auto;
+            max-height: 60px;
+            display: block;
+            object-fit: contain;
+        }
 
-        .top-bar { position: relative; display: flex; align-items: flex-start; height: 82px; background: linear-gradient(rgba(100,35,10,0.18), rgba(55,20,5,0.25)), #8b3f16; border: 3px solid #321506; border-bottom: 4px solid #281005; flex-shrink: 0; z-index: 100; }
-        .sun-meter { position: relative; width: 74px; height: 82px; display: flex; flex-direction: column; align-items: center; margin-left: 5px; z-index: 2; }
-        .sun-orb { position: relative; width: 58px; height: 58px; margin-top: -3px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #fffde7 0%, #fff700 18%, #ffd000 40%, #e86b00 65%, #672000 100%); border: 3px solid #3b1605; }
-        .sun-orb img { width: 48px; height: 48px; object-fit: contain; }
-        .sun-count-wrapper { position: absolute; top: 61px; left: 8px; width: 55px; height: 22px; display: flex; justify-content: center; align-items: center; background: #f5ead2; border: 2px solid #4b2814; border-radius: 4px; }
-        .sun-count-wrapper span { font-size: 17px; font-weight: 900; color: #25160c; }
-        .seed-bank { display: flex; gap: 3px; margin-left: 2px; height: 76px; background: url('three.png') center/cover no-repeat, #7a4a1e; border: 2px solid #3a1e0a; border-radius: 6px; padding: 0 4px; }
-        .seed { position: relative; width: 50px; height: 68px; margin-top: 5px; display: flex; flex-direction: column; align-items: center; cursor: pointer; background: linear-gradient(135deg, #e9e0b5 0%, #cfc28b 50%, #a99a65 100%); border: 2px solid #301a0c; border-radius: 3px; }
-        .seed.selected { border: 3px solid #fff200; }
-        .seed.disabled { opacity: 0.48; filter: grayscale(0.8); pointer-events: none; }
-        .seed-cooldown { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); height: 0%; pointer-events: none; transition: height 0.1s linear; }
-        .seed img { width: 43px; height: 43px; object-fit: contain; margin-top: 4px; }
-        .seed .cost { position: absolute; bottom: 0; left: 0; right: 0; height: 17px; display: flex; justify-content: center; align-items: center; background: #eee4c3; border-top: 1px solid #6b542d; font-size: 12px; font-weight: 900; color: #21150b; }
+        .top-bar {
+            position: relative;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            height: 82px;
+            padding: 0;
+            background: linear-gradient(rgba(100, 35, 10, 0.18), rgba(55, 20, 5, 0.25)), #8b3f16;
+            border: 3px solid #321506;
+            border-bottom: 4px solid #281005;
+            box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), inset 0 -4px 8px rgba(0,0,0,0.35), 0 2px 4px rgba(0,0,0,0.5);
+            flex-shrink: 0;
+            z-index: 100;
+        }
+        .top-bar::before {
+            content: "";
+            position: absolute;
+            inset: 3px;
+            pointer-events: none;
+            background: repeating-linear-gradient(8deg, transparent 0px, transparent 12px, rgba(45, 12, 2, 0.12) 13px, transparent 15px);
+            opacity: 0.7;
+        }
 
-        .lawn-container { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; overflow: hidden; }
-        .lawn { display: grid; grid-template-rows: repeat(5, 1fr); width: 100%; height: 100%; max-width: 1200px; }
-        .row { display: grid; grid-template-columns: repeat(9, 1fr); position: relative; }
-        .cell { display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; background-size: cover; background-position: center; aspect-ratio: 1; }
-        .cell.occupied { cursor: not-allowed; }
+        .sun-meter {
+            position: relative;
+            width: 74px;
+            height: 82px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-left: 5px;
+            z-index: 2;
+        }
+        .sun-orb {
+            position: relative;
+            width: 58px;
+            height: 58px;
+            margin-top: -3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 45%, #fffde7 0%, #fff700 18%, #ffd000 40%, #e86b00 65%, #672000 100%);
+            border: 3px solid #3b1605;
+            box-shadow: inset 0 0 7px rgba(255,255,255,0.8), 0 2px 4px rgba(0,0,0,0.7);
+        }
+        .sun-orb::before {
+            content: "";
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            border: 2px solid #bd7434;
+            box-shadow: inset 0 0 5px #000, 0 0 3px #000;
+        }
+        .sun-orb img {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            filter: drop-shadow(0 1px 1px #6b2c00) drop-shadow(0 0 3px #fff000);
+        }
+        .sun-count-wrapper {
+            position: absolute;
+            top: 61px;
+            left: 8px;
+            width: 55px;
+            height: 22px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f5ead2;
+            border: 2px solid #4b2814;
+            border-radius: 4px;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 1px 2px rgba(0,0,0,0.7);
+        }
+        .sun-count-wrapper span {
+            font-family: Arial, sans-serif;
+            font-size: 17px;
+            font-weight: 900;
+            color: #25160c;
+            text-shadow: 0 1px #fff;
+        }
 
-        .plant { width: 80%; height: 80%; object-fit: contain; position: absolute; z-index: 5; pointer-events: none; top: 50%; left: 50%; transform: translate(-50%, -50%); }
-        .plant.ushlepok { width: 95%; height: 95%; }
-        .plant.flash-white { filter: brightness(2); }
-        .plant.sun-flash { filter: brightness(1.8); }
-        .plant.egg-black { filter: brightness(0.15); }
-        .plant.mina { width: 60%; height: 60%; }
-        .plant.mina-sleep { filter: brightness(0.85); }
+        .seed-bank {
+            display: flex;
+            gap: 3px;
+            margin-left: 2px;
+            height: 76px;
+            z-index: 2;
+            position: relative;
+            background: url('three.png') center/cover no-repeat, #7a4a1e;
+            border: 2px solid #3a1e0a;
+            border-radius: 6px;
+            padding: 0 4px;
+            min-width: 50px;
+        }
 
-        .explosion { position: absolute; width: 140px; height: 140px; object-fit: contain; z-index: 20; pointer-events: none; transform: translate(-50%, -50%); animation: boomFade 0.8s ease-out forwards; }
-        @keyframes boomFade { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4); } }
+        .seed {
+            position: relative;
+            width: 50px;
+            height: 68px;
+            margin-top: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            cursor: pointer;
+            background: linear-gradient(135deg, #e9e0b5 0%, #cfc28b 50%, #a99a65 100%);
+            border: 2px solid #301a0c;
+            border-radius: 3px;
+            box-shadow: inset 1px 1px 0 rgba(255,255,255,0.65), inset -1px -1px 0 rgba(0,0,0,0.35), 0 2px 2px rgba(0,0,0,0.5);
+            transition: transform 0.12s, filter 0.12s;
+        }
+        .seed:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+        .seed.selected {
+            border: 3px solid #fff200;
+            box-shadow: inset 1px 1px 0 rgba(255,255,255,0.8);
+            transform: translateY(-2px);
+        }
+        .seed.disabled {
+            opacity: 0.48;
+            filter: grayscale(0.8);
+            pointer-events: none;
+        }
+        .seed-cooldown {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.55);
+            height: 0%;
+            pointer-events: none;
+            border-radius: 0 0 2px 2px;
+            transition: height 0.1s linear;
+        }
+        .seed-image {
+            width: 46px;
+            height: 51px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .seed img {
+            width: 43px;
+            height: 43px;
+            object-fit: contain;
+            display: block;
+        }
+        .seed .cost {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 17px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #eee4c3;
+            border-top: 1px solid #6b542d;
+            font-size: 12px;
+            line-height: 12px;
+            font-weight: 900;
+            color: #21150b;
+            text-shadow: 0 1px #fff;
+        }
 
-        .zombie { position: absolute; width: 100px; height: 115px; object-fit: contain; z-index: 7; pointer-events: none; image-rendering: pixelated; }
-        .zombie.flash-white { filter: brightness(2); }
-        .projectile { position: absolute; width: 28px; height: 28px; object-fit: contain; z-index: 6; pointer-events: none; }
-        .mower { position: absolute; width: 70px; height: 60px; object-fit: contain; z-index: 9; pointer-events: none; left: -15px; bottom: 5px; }
+        .lawn-container {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            overflow: hidden;
+        }
 
-        .sun { position: absolute; width: 40px; height: 40px; z-index: 12; cursor: pointer; pointer-events: auto; transition: transform 0.15s, opacity 0.5s ease; }
+        .lawn {
+            display: grid;
+            grid-template-rows: repeat(5, 1fr);
+            gap: 0;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1200px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 0;
+            position: relative;
+            min-height: 0;
+        }
+
+        .cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            min-height: 0;
+            transition: filter 0.15s;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            aspect-ratio: 1;
+            contain: layout paint;
+        }
+        .cell:hover {
+            filter: brightness(1.2);
+            z-index: 1;
+        }
+        .cell.occupied {
+            cursor: not-allowed;
+            filter: none;
+        }
+
+        .plant {
+            width: 80%;
+            height: 80%;
+            object-fit: contain;
+            position: absolute;
+            z-index: 5;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            will-change: filter;
+        }
+        .plant.ushlepok {
+            width: 95%;
+            height: 95%;
+        }
+        .plant.flash-white {
+            filter: brightness(2) drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+        }
+        .plant.sun-flash {
+            filter: brightness(1.8) drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+            transition: filter 0.1s;
+        }
+        .plant.phase-2,
+        .plant.phase-3 {
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+        }
+        .plant.egg-black {
+            filter: brightness(0.15) drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+        }
+        .plant.mina {
+            width: 60%;
+            height: 60%;
+        }
+        .plant.mina-armed {
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+        }
+        .plant.mina-sleep {
+            filter: brightness(0.85) drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+        }
+
+        .explosion {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            object-fit: contain;
+            z-index: 20;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            animation: boomFade 0.8s ease-out forwards;
+        }
+        @keyframes boomFade {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4); }
+        }
+
+        .zombie {
+            position: absolute;
+            width: 100px;
+            height: 115px;
+            object-fit: contain;
+            z-index: 7;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
+            image-rendering: pixelated;
+            will-change: left, filter;
+        }
+        .zombie.flash-white {
+            filter: brightness(2) drop-shadow(0 2px 2px rgba(0,0,0,0.3));
+        }
+
+        .projectile {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+            z-index: 6;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+            will-change: left;
+        }
+
+        .mower {
+            position: absolute;
+            width: 70px;
+            height: 60px;
+            object-fit: contain;
+            z-index: 9;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
+            left: -15px;
+            bottom: 5px;
+            will-change: left;
+        }
+
+        .sun {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            z-index: 12;
+            cursor: pointer;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
+            pointer-events: auto;
+            transition: transform 0.15s, opacity 0.5s ease;
+            will-change: top, transform;
+        }
         .sun:hover { transform: scale(1.15); }
-        .particle { position: absolute; width: 32px; height: 32px; object-fit: contain; pointer-events: none; z-index: 15; animation: particleFade 0.8s ease-out forwards; }
-        @keyframes particleFade { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(0.2); opacity: 0; } }
+
+        .ghost-plant {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.4;
+            width: 55px;
+            height: 55px;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+            transform: translate(-50%, -50%);
+            will-change: left, top;
+        }
+
+        .particle {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            pointer-events: none;
+            z-index: 15;
+            animation: particleFade 0.8s ease-out forwards;
+        }
+        @keyframes particleFade {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0.2); opacity: 0; }
+        }
+        .sun-fade-in { animation: sunFadeIn 0.5s ease forwards; }
+        @keyframes sunFadeIn {
+            0% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 1; transform: scale(1); }
+        }
         .sun-fade-out { animation: sunFadeOut 0.5s ease forwards; }
-        @keyframes sunFadeOut { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.5); } }
+        @keyframes sunFadeOut {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.5); }
+        }
 
-        .game-over-screen { position: absolute; inset: 0; z-index: 4000; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; cursor: pointer; }
-        .game-over-screen.hidden { display: none; }
-        .game-over-img { width: 100%; height: 80%; object-fit: contain; }
-
-        .progress-container { position: absolute; bottom: 10px; right: 10px; width: 200px; height: 20px; background: #222; border: 2px solid #000; border-radius: 10px; display: none; z-index: 50; }
-        .progress-bar { position: absolute; right: 0; top: 0; bottom: 0; width: 0%; background: #d40000; border-radius: 8px; }
-        .progress-head { position: absolute; top: 50%; right: 0%; width: 30px; height: 30px; transform: translate(50%, -50%); z-index: 2; }
-
-        .tutorial-overlay { position: absolute; inset: 0; z-index: 5000; display: none; pointer-events: none; }
-        .tutorial-overlay.open { display: block; }
-        .tutorial-zheka { position: absolute; right: 20px; bottom: 20px; width: 400px; height: 500px; object-fit: contain; object-position: bottom right; z-index: 5050; }
-        .tutorial-speech { position: absolute; right: 20px; bottom: 480px; width: 420px; min-height: 100px; background: #fff; color: #2a2e3d; border: 4px solid #66c4ce; border-radius: 16px; padding: 20px 24px; font-weight: 600; font-size: 17px; z-index: 5100; pointer-events: auto; }
-        .tutorial-speech-close { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; background: #fff; border: 3px solid #66c4ce; border-radius: 50%; color: #66c4ce; font-size: 18px; font-weight: bold; cursor: pointer; }
-        .tutorial-speech-next { align-self: flex-end; margin-top: 15px; padding: 8px 20px; background: #fff; border: 3px solid #66c4ce; border-radius: 8px; color: #2a2e3d; font-size: 16px; font-weight: bold; cursor: pointer; }
-        .tutorial-speech-text { padding-right: 20px; margin-bottom: 10px; }
-
-        .account-widget { position: absolute; top: 16px; left: 16px; z-index: 1200; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: auto; }
+        .account-widget {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            z-index: 1200;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            pointer-events: auto;
+        }
         .account-avatar-wrap { position: relative; }
-        .account-avatar { width: 64px; height: 64px; object-fit: cover; border: 3px solid #000; background: #222; display: block; }
-        .account-avatar-edit { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; background: #fff; color: #000; font-size: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid #000; font-weight: 900; }
-        .account-nick { max-width: 120px; color: #fff; font-weight: 700; font-size: 13px; text-align: left; background: none; padding: 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px dashed rgba(255,255,255,0.5); }
-        .account-coins { display: flex; align-items: center; gap: 4px; color: #fff; font-weight: 700; font-size: 13px; }
+        .account-avatar {
+            width: 64px;
+            height: 64px;
+            object-fit: cover;
+            border: 3px solid #000;
+            background: #222;
+            display: block;
+        }
+        .account-avatar-edit {
+            position: absolute;
+            right: -4px;
+            bottom: -4px;
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            color: #000;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px solid #000;
+            font-weight: 900;
+        }
+        .account-nick {
+            max-width: 120px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 13px;
+            text-align: left;
+            background: none;
+            padding: 0;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border-bottom: 1px dashed rgba(255,255,255,0.5);
+        }
+        .account-coins {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 13px;
+        }
         .account-coins img { width: 16px; height: 16px; object-fit: contain; }
 
-        .shop-page { position: absolute; inset: 0; z-index: 3500; display: none; flex-direction: column; background: #ffffff; }
+        .shop-page {
+            position: absolute;
+            inset: 0;
+            z-index: 3500;
+            display: none;
+            flex-direction: column;
+            background: #ffffff;
+        }
         .shop-page.open { display: flex; }
-        .shop-page-bg { position: absolute; inset: 0; background: #ffffff; z-index: 0; }
-        .shop-page-header { position: relative; z-index: 10; display: flex; align-items: center; justify-content: flex-start; padding: 10px 16px; background: #ffffff; border-bottom: 3px solid #0d1528; }
-        .shop-page-back { background: transparent; border: none; padding: 0; cursor: pointer; display: block; z-index: 10; pointer-events: auto; }
-        .shop-page-back img { height: 40px; width: auto; display: block; }
-        .shop-page-coins { display: flex; align-items: center; gap: 6px; color: #0d1528; font-weight: 900; font-size: 18px; margin-left: 20px; }
+        .shop-page-bg {
+            position: absolute;
+            inset: 0;
+            background: #ffffff;
+            z-index: 0;
+        }
+        .shop-page-header {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 10px 16px;
+            background: #ffffff;
+            border-bottom: 3px solid #0d1528;
+        }
+        .shop-page-back {
+            background: transparent;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            display: block;
+            z-index: 10;
+            pointer-events: auto;
+        }
+        .shop-page-back img {
+            height: 40px;
+            width: auto;
+            display: block;
+        }
+        .shop-page-coins {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #0d1528;
+            font-weight: 900;
+            font-size: 18px;
+            margin-left: 20px;
+        }
         .shop-page-coins img { width: 24px; height: 24px; object-fit: contain; }
-        .shop-page-body { position: relative; z-index: 2; flex: 1; padding: 16px; overflow: hidden; }
-        .shop-bank { position: absolute; top: 16px; left: 16px; bottom: 16px; right: 540px; padding: 16px; overflow-y: auto; }
-        .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 24px; width: 100%; height: 100%; justify-items: center; align-items: center; }
-        .shop-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: transparent; border: none; cursor: pointer; width: 100%; max-width: 320px; height: 100%; max-height: 400px; }
+        .shop-page-body {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            padding: 16px;
+            overflow: hidden;
+        }
+
+        .shop-bank {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            bottom: 16px;
+            right: 540px;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 24px;
+            width: 100%;
+            height: 100%;
+            justify-items: center;
+            align-items: center;
+        }
+        .shop-slot {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            max-width: 320px;
+            height: 100%;
+            max-height: 400px;
+        }
         .shop-slot:nth-child(1) { transform: rotate(-2.5deg); }
         .shop-slot:nth-child(2) { transform: rotate(1.5deg); }
         .shop-slot:nth-child(3) { transform: rotate(2.8deg); }
@@ -136,200 +866,624 @@
         .shop-slot.bought { filter: grayscale(0.6); opacity: 0.85; }
         .shop-slot.cant { filter: brightness(0.85); }
         .shop-slot-name { display: none; }
-        .shop-slot-img { width: 100%; height: 100%; max-height: 280px; aspect-ratio: 3 / 4; object-fit: contain; display: block; pointer-events: none; }
-        .shop-slot-sold { position: absolute; top: 40%; left: 0; right: 0; text-align: center; color: #d40000; font-weight: 900; font-size: 18px; text-shadow: 0 2px 2px #fff; transform: rotate(-12deg); pointer-events: none; z-index: 3; }
-        .shop-slot-tag { height: 26px; display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 15px; font-weight: 900; color: #21150b; text-shadow: 0 1px #fff; flex-shrink: 0; background: #eee4c3; border: 2px solid #301a0c; border-radius: 6px; margin-top: 4px; }
+        .shop-slot-img {
+            width: 100%;
+            height: 100%;
+            max-height: 280px;
+            aspect-ratio: 3 / 4;
+            object-fit: contain;
+            display: block;
+            pointer-events: none;
+        }
+        .shop-slot-sold {
+            position: absolute;
+            top: 40%;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: #d40000;
+            font-weight: 900;
+            font-size: 18px;
+            text-shadow: 0 2px 2px #fff;
+            transform: rotate(-12deg);
+            pointer-events: none;
+            z-index: 3;
+        }
+        .shop-slot-tag {
+            height: 26px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            font-size: 15px;
+            font-weight: 900;
+            color: #21150b;
+            text-shadow: 0 1px #fff;
+            flex-shrink: 0;
+            background: #eee4c3;
+            border: 2px solid #301a0c;
+            border-radius: 6px;
+            margin-top: 4px;
+        }
         .shop-slot-tag img { width: 18px; height: 18px; }
-        .shop-detail-buy { height: 32px; font-weight: 900; font-size: 13px; background: #8cd44a; border: 2px solid #301a0c; border-radius: 6px; cursor: pointer; flex-shrink: 0; margin-top: 4px; }
+        .shop-detail-buy {
+            height: 32px;
+            font-weight: 900;
+            font-size: 13px;
+            background: #8cd44a;
+            border: 2px solid #301a0c;
+            border-radius: 6px;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 4px;
+        }
         .shop-detail-buy:disabled { background: #999; cursor: not-allowed; }
-        .shop-zheka-col { position: absolute; right: 0; bottom: 0; z-index: 3; width: 600px; height: 720px; max-width: 50vw; max-height: 90vh; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; pointer-events: auto; }
-        .shop-speech { position: relative; background: #ffffff; color: #2a2e3d; border: 4px solid #66c4ce; border-radius: 16px; padding: 20px 24px; font-weight: 600; font-size: 17px; line-height: 1.4; text-align: left; margin-bottom: 20px; margin-right: 20px; max-width: 90%; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-        .shop-speech::after { content: ""; position: absolute; bottom: -14px; right: 40px; border-width: 14px 14px 0; border-style: solid; border-color: #66c4ce transparent transparent transparent; }
-        .shop-speech::before { content: ""; position: absolute; bottom: -9px; right: 44px; border-width: 10px 10px 0; border-style: solid; border-color: #ffffff transparent transparent transparent; z-index: 1; }
-        .shop-zheka { width: 100%; height: 100%; max-width: 100%; max-height: 100%; cursor: pointer; object-fit: contain; object-position: bottom right; image-rendering: pixelated; }
 
-        .shop2-page { position: absolute; inset: 0; z-index: 3500; display: none; flex-direction: column; background: #fff8e7; }
+        .shop-zheka-col {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            z-index: 3;
+            width: 600px;
+            height: 720px;
+            max-width: 50vw;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: flex-end;
+            pointer-events: auto;
+        }
+        .shop-speech {
+            position: relative;
+            background: #ffffff;
+            color: #2a2e3d;
+            border: 4px solid #66c4ce;
+            border-radius: 16px;
+            padding: 20px 24px;
+            font-family: 'Arial', sans-serif;
+            font-weight: 600;
+            font-size: 17px;
+            line-height: 1.4;
+            text-align: left;
+            margin-bottom: 20px;
+            margin-right: 20px;
+            max-width: 90%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .shop-speech::after {
+            content: "";
+            position: absolute;
+            bottom: -14px;
+            right: 40px;
+            border-width: 14px 14px 0;
+            border-style: solid;
+            border-color: #66c4ce transparent transparent transparent;
+        }
+        .shop-speech::before {
+            content: "";
+            position: absolute;
+            bottom: -9px;
+            right: 44px;
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+            z-index: 1;
+        }
+        .shop-zheka {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            cursor: pointer;
+            object-fit: contain;
+            object-position: bottom right;
+            image-rendering: pixelated;
+        }
+
+        .tutorial-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 5000;
+            display: none;
+            pointer-events: none;
+        }
+        .tutorial-overlay.open { display: block; }
+        .tutorial-zheka {
+            position: absolute;
+            right: 20px;
+            bottom: 20px;
+            width: 400px;
+            height: 500px;
+            object-fit: contain;
+            object-position: bottom right;
+            z-index: 5050;
+        }
+        .tutorial-speech {
+            position: absolute;
+            right: 20px;
+            bottom: 480px;
+            width: 420px;
+            min-height: 100px;
+            background: #ffffff;
+            color: #2a2e3d;
+            border: 4px solid #66c4ce;
+            border-radius: 16px;
+            padding: 20px 24px;
+            font-family: 'Arial', sans-serif;
+            font-weight: 600;
+            font-size: 17px;
+            line-height: 1.4;
+            text-align: left;
+            z-index: 5100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            pointer-events: auto;
+        }
+        .tutorial-speech::after {
+            content: "";
+            position: absolute;
+            bottom: -14px;
+            right: 80px;
+            border-width: 14px 14px 0;
+            border-style: solid;
+            border-color: #66c4ce transparent transparent transparent;
+        }
+        .tutorial-speech::before {
+            content: "";
+            position: absolute;
+            bottom: -9px;
+            right: 84px;
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+            z-index: 1;
+        }
+        .tutorial-speech-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 28px;
+            height: 28px;
+            background: #ffffff;
+            border: 3px solid #66c4ce;
+            border-radius: 50%;
+            color: #66c4ce;
+            font-size: 18px;
+            font-weight: bold;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s;
+            pointer-events: auto;
+        }
+        .tutorial-speech-close:hover { transform: scale(1.1); }
+        .tutorial-speech-next {
+            align-self: flex-end;
+            margin-top: 15px;
+            padding: 8px 20px;
+            background: #ffffff;
+            border: 3px solid #66c4ce;
+            border-radius: 8px;
+            color: #2a2e3d;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+            pointer-events: auto;
+        }
+        .tutorial-speech-next:hover { background: #f0fbfc; }
+        .tutorial-speech-next:active { transform: scale(0.95); }
+        .tutorial-speech-text {
+            padding-right: 20px;
+            margin-bottom: 10px;
+        }
+
+        .game-over-screen {
+            position: absolute;
+            inset: 0;
+            z-index: 4000;
+            background: #000000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            cursor: pointer;
+        }
+        .game-over-screen.hidden { display: none; }
+        .game-over-img {
+            width: 100%;
+            height: 80%;
+            object-fit: contain;
+        }
+
+        .progress-container {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            left: auto;
+            width: 200px;
+            height: 20px;
+            background: #222;
+            border: 2px solid #000;
+            border-radius: 10px;
+            display: none;
+            z-index: 50;
+        }
+        .progress-bar {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 0%;
+            background: #d40000;
+            border-radius: 8px;
+        }
+        .progress-head {
+            position: absolute;
+            top: 50%;
+            right: 0%;
+            width: 30px;
+            height: 30px;
+            transform: translate(50%, -50%);
+            z-index: 2;
+        }
+
+        .tools-panel {
+            position: absolute;
+            left: 10px;
+            bottom: 10px;
+            display: none;
+            flex-direction: row;
+            gap: 8px;
+            z-index: 200;
+        }
+        .tools-panel .tool-slot {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #e9e0b5 0%, #cfc28b 50%, #a99a65 100%);
+            border: 2px solid #301a0c;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .tools-panel .tool-slot img {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+        .tools-panel .tool-slot.selected {
+            border-color: #fff200;
+            box-shadow: 0 0 0 2px #fff200;
+        }
+        .tools-panel .tool-cooldown {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.55);
+            height: 0%;
+            pointer-events: none;
+            transition: height 0.1s linear;
+        }
+
+        .shop2-page {
+            position: absolute;
+            inset: 0;
+            z-index: 3500;
+            display: none;
+            flex-direction: column;
+            background: #fff8e7;
+        }
         .shop2-page.open { display: flex; }
-        .shop2-page-bg { position: absolute; inset: 0; background: #fff8e7; z-index: 0; }
-        .shop2-page-header { position: relative; z-index: 10; display: flex; align-items: center; padding: 10px 16px; background: #fff8e7; border-bottom: 3px solid #0d1528; }
-        .shop2-page-back { background: transparent; border: none; padding: 0; cursor: pointer; display: block; z-index: 10; pointer-events: auto; }
+        .shop2-page-bg {
+            position: absolute;
+            inset: 0;
+            background: #fff8e7;
+            z-index: 0;
+        }
+        .shop2-page-header {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            background: #fff8e7;
+            border-bottom: 3px solid #0d1528;
+        }
+        .shop2-page-back {
+            background: transparent;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            display: block;
+            z-index: 10;
+            pointer-events: auto;
+        }
         .shop2-page-back img { height: 40px; width: auto; display: block; }
-        .shop2-page-coins { display: flex; align-items: center; gap: 6px; color: #0d1528; font-weight: 900; font-size: 18px; margin-left: 20px; }
+        .shop2-page-coins {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #0d1528;
+            font-weight: 900;
+            font-size: 18px;
+            margin-left: 20px;
+        }
         .shop2-page-coins img { width: 24px; height: 24px; object-fit: contain; }
-        .shop2-page-body { position: relative; z-index: 2; flex: 1; padding: 16px; overflow: hidden; }
-        .shop2-bank { position: absolute; top: 16px; left: 16px; bottom: 16px; right: 540px; padding: 16px; overflow-y: auto; }
-        .shop2-plant-selector { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-        .shop2-selector-label { font-weight: 900; color: #2a2e3d; font-size: 14px; }
-        .shop2-plant-btn { padding: 6px 12px; background: #eee4c3; border: 2px solid #301a0c; border-radius: 6px; font-weight: 900; cursor: pointer; font-size: 13px; }
-        .shop2-plant-btn.selected { background: #8cd44a; border-color: #2a5a0c; }
-        .shop-slot-count { font-weight: 900; font-size: 13px; color: #21150b; text-shadow: 0 1px #fff; margin-top: 2px; }
-        .shop2-zheka-col { position: absolute; right: 0; bottom: 0; z-index: 3; width: 600px; height: 720px; max-width: 50vw; max-height: 90vh; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; pointer-events: auto; }
-        .shop2-speech { position: relative; background: #ffffff; color: #2a2e3d; border: 4px solid #000; border-radius: 16px; padding: 20px 24px; font-weight: 600; font-size: 17px; line-height: 1.4; text-align: left; margin-bottom: 20px; margin-right: 20px; max-width: 90%; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-        .shop2-speech::after { content: ""; position: absolute; bottom: -14px; right: 40px; border-width: 14px 14px 0; border-style: solid; border-color: #000 transparent transparent transparent; }
-        .shop2-speech::before { content: ""; position: absolute; bottom: -9px; right: 44px; border-width: 10px 10px 0; border-style: solid; border-color: #ffffff transparent transparent transparent; z-index: 1; }
-        .shop2-zheka { width: 100%; height: 100%; max-width: 100%; max-height: 100%; cursor: pointer; object-fit: contain; object-position: bottom right; }
-
-        #bottomBar { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; justify-content: flex-start; padding: 0 12px; background: rgba(0,0,0,0.55); color: #fff; font-weight: 900; font-size: 16px; z-index: 400; pointer-events: auto; }
-        #bottomBar img { width: 22px; height: 22px; object-fit: contain; }
-
-        #nightOverlay { position: absolute; inset: 0; z-index: 250; pointer-events: none; background: linear-gradient(180deg, rgba(8,16,48,0.55) 0%, rgba(8,16,48,0.35) 50%, rgba(8,16,48,0.55) 100%); opacity: 0; transition: opacity 2s ease; mix-blend-mode: multiply; }
-        #nightOverlay.active { opacity: 1; }
-        #hawaiiOverlay { position: absolute; inset: 0; z-index: 240; pointer-events: none; background: linear-gradient(180deg, rgba(160,32,240,0.45) 0%, rgba(255,215,0,0.35) 50%, rgba(160,32,240,0.45) 100%); opacity: 0; transition: opacity 1.5s ease; mix-blend-mode: multiply; }
-        #hawaiiOverlay.active { opacity: 1; }
+        .shop2-page-body {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            padding: 16px;
+            overflow: hidden;
+        }
+        .shop2-bank {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            bottom: 16px;
+            right: 540px;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .shop2-plant-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .shop2-selector-label {
+            font-weight: 900;
+            color: #2a2e3d;
+            font-size: 14px;
+        }
+        .shop2-plant-btn {
+            padding: 6px 12px;
+            background: #eee4c3;
+            border: 2px solid #301a0c;
+            border-radius: 6px;
+            font-weight: 900;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .shop2-plant-btn.selected {
+            background: #8cd44a;
+            border-color: #2a5a0c;
+        }
+        .shop-slot-count {
+            font-weight: 900;
+            font-size: 13px;
+            color: #21150b;
+            text-shadow: 0 1px #fff;
+            margin-top: 2px;
+        }
+        .shop2-zheka-col {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            z-index: 3;
+            width: 600px;
+            height: 720px;
+            max-width: 50vw;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: flex-end;
+            pointer-events: auto;
+        }
+        .shop2-speech {
+            position: relative;
+            background: #ffffff;
+            color: #2a2e3d;
+            border: 4px solid #000;
+            border-radius: 16px;
+            padding: 20px 24px;
+            font-family: 'Arial', sans-serif;
+            font-weight: 600;
+            font-size: 17px;
+            line-height: 1.4;
+            text-align: left;
+            margin-bottom: 20px;
+            margin-right: 20px;
+            max-width: 90%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .shop2-speech::after {
+            content: "";
+            position: absolute;
+            bottom: -14px;
+            right: 40px;
+            border-width: 14px 14px 0;
+            border-style: solid;
+            border-color: #000 transparent transparent transparent;
+        }
+        .shop2-speech::before {
+            content: "";
+            position: absolute;
+            bottom: -9px;
+            right: 44px;
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+            z-index: 1;
+        }
+        .shop2-zheka {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            cursor: pointer;
+            object-fit: contain;
+            object-position: bottom right;
+        }
     </style>
 </head>
 <body>
-<div class="game-wrapper">
-<div class="game-container" id="gameContainer">
-    <div class="game-over-screen hidden" id="gameOverScreen">
-        <img class="game-over-img" src="screen.png" alt="Game Over">
-    </div>
-
-    <div class="loading-screen" id="loadingScreen">
-        <video class="loading-video" id="loadingVideo" src="hype.webm" autoplay loop muted playsinline></video>
-        <div class="loading-progress" id="loadingProgress">0 / 0</div>
-        <div class="loading-bar-wrap">
-            <div class="loading-bar-fill" id="loadingBarFill"></div>
-            <img class="loading-zombie" id="loadingZombie" src="kvasake walk.gif" alt="">
-        </div>
-        <div class="loading-file" id="loadingFile">Подготовка…</div>
-    </div>
-
-    <div class="pause-btn" id="pauseBtn" title="Пауза"><img src="пауза.png" alt="Пауза"></div>
-    <div class="zoom-controls">
-        <button class="zoom-btn" id="zoomIn">+</button>
-        <button class="zoom-btn" id="zoomOut">-</button>
-    </div>
-
-    <div class="splash-screen hidden" id="splashScreen">
-        <img class="splash-logo" src="ддщ.webp" alt="Студия">
-    </div>
-
-    <div class="menu-overlay hidden" id="menuOverlay">
-        <div class="menu-bg"></div>
-        <div class="menu-content">
-            <img class="start-btn" src="играть.png" alt="Старт" id="startBtn">
-            <div class="shop-buttons-row">
-                <img class="shop-btn" src="shop1 button.png" alt="Магазин" id="shopBtn">
-                <img class="shop-btn" src="э.png" alt="Эчпочмак" id="shop2Btn" style="display: none;">
+    <div class="game-wrapper">
+        <div class="game-container" id="gameContainer">
+            <div class="game-over-screen hidden" id="gameOverScreen">
+                <img class="game-over-img" src="screen.png" alt="Game Over">
             </div>
-            <button id="resetProgressBtn" style="background:#d40000;color:#fff;padding:10px;border:2px solid #000;border-radius:6px;font-weight:bold;cursor:pointer;margin-top:20px;display:none;">СБРОСИТЬ ПРОГРЕСС</button>
-        </div>
-    </div>
 
-    <div class="tutorial-overlay" id="tutorialOverlay">
-        <img class="tutorial-zheka" src="10317.gif" alt="Жека">
-        <div class="tutorial-speech" id="tutorialSpeech">
-            <button class="tutorial-speech-close" id="tutorialSpeechClose">×</button>
-            <div class="tutorial-speech-text" id="tutorialSpeechText"></div>
-            <button class="tutorial-speech-next" id="tutorialSpeechNext">Дальше</button>
-        </div>
-    </div>
-
-    <div class="shop-page" id="shopPage">
-        <div class="shop-page-bg"></div>
-        <div class="shop-page-header">
-            <button class="shop-page-back" id="shopBackBtn">
-                <img src="exit.png" alt="Выход">
-            </button>
-            <div class="shop-page-coins">
-                <img src="gifmoney.png" alt="">
-                <span id="shopCoins">0</span>
-            </div>
-        </div>
-        <div class="shop-page-body">
-            <div class="shop-bank" id="shopBank"></div>
-            <div class="shop-zheka-col">
-                <div class="shop-speech" id="shopSpeech">
-                    <div class="tutorial-speech-text" id="shopSpeechText"></div>
-                    <button class="tutorial-speech-next" id="shopSpeechNext" style="display: none;">Дальше</button>
+            <div class="loading-screen" id="loadingScreen">
+                <video class="loading-video" id="loadingVideo" src="hype.webm" autoplay loop muted playsinline></video>
+                <div class="loading-progress" id="loadingProgress">0 / 0</div>
+                <div class="loading-bar-wrap">
+                    <div class="loading-bar-fill" id="loadingBarFill"></div>
+                    <img class="loading-zombie" id="loadingZombie" src="kvasake walk.gif" alt="">
                 </div>
-                <img class="shop-zheka" id="shopZheka" src="10317.gif" alt="Жека">
+                <div class="loading-file" id="loadingFile">Подготовка…</div>
             </div>
-        </div>
-    </div>
 
-    <div class="shop2-page" id="shop2Page">
-        <div class="shop2-page-bg"></div>
-        <div class="shop2-page-header">
-            <button class="shop2-page-back" id="shop2BackBtn">
-                <img src="exit.png" alt="Выход">
-            </button>
-            <div class="shop2-page-coins">
-                <img src="gifmoney.png" alt="">
-                <span id="shop2Coins">0</span>
+            <div class="pause-btn" id="pauseBtn" title="Пауза">
+                <img src="пауза.png" alt="Пауза">
             </div>
-        </div>
-        <div class="shop2-page-body">
-            <div class="shop2-bank" id="shop2Bank"></div>
-            <div class="shop2-zheka-col">
-                <div class="shop2-speech" id="shop2Speech">
-                    <div class="tutorial-speech-text" id="shop2SpeechText"></div>
+            <div class="zoom-controls">
+                <button class="zoom-btn" id="zoomIn">+</button>
+                <button class="zoom-btn" id="zoomOut">-</button>
+            </div>
+
+            <div class="splash-screen hidden" id="splashScreen">
+                <img class="splash-logo" src="ддщ.webp" alt="Студия">
+            </div>
+
+            <div class="menu-overlay hidden" id="menuOverlay">
+                <div class="menu-bg"></div>
+                <div class="menu-content">
+                    <img class="start-btn" src="играть.png" alt="Старт" id="startBtn">
+                    <div class="shop-buttons-row">
+                        <img class="shop-btn" src="shop1 button.png" alt="Магазин" id="shopBtn">
+                        <img class="shop-btn" src="э.png" alt="Эчпочмак" id="shop2Btn" style="display: none;">
+                    </div>
+                    <button id="resetProgressBtn" style="background:#d40000;color:#fff;padding:10px;border:2px solid #000;border-radius:6px;font-weight:bold;cursor:pointer;margin-top:20px; display: none;">СБРОСИТЬ ПРОГРЕСС</button>
                 </div>
-                <img class="shop2-zheka" id="shop2Echpochmak" src="эчпочмак.gif" alt="Эчпочмак">
             </div>
+
+            <div class="tutorial-overlay" id="tutorialOverlay">
+                <img class="tutorial-zheka" src="10317.gif" alt="Жека">
+                <div class="tutorial-speech" id="tutorialSpeech">
+                    <button class="tutorial-speech-close" id="tutorialSpeechClose">×</button>
+                    <div class="tutorial-speech-text" id="tutorialSpeechText"></div>
+                    <button class="tutorial-speech-next" id="tutorialSpeechNext">Дальше</button>
+                </div>
+            </div>
+
+            <div class="shop-page" id="shopPage">
+                <div class="shop-page-bg"></div>
+                <div class="shop-page-header">
+                    <button class="shop-page-back" id="shopBackBtn">
+                        <img src="exit.png" alt="Выход">
+                    </button>
+                    <div class="shop-page-coins">
+                        <img src="gifmoney.png" alt="">
+                        <span id="shopCoins">0</span>
+                    </div>
+                </div>
+                <div class="shop-page-body">
+                    <div class="shop-bank" id="shopBank"></div>
+                    <div class="shop-zheka-col">
+                        <div class="shop-speech" id="shopSpeech">
+                            <div class="tutorial-speech-text" id="shopSpeechText"></div>
+                            <button class="tutorial-speech-next" id="shopSpeechNext" style="display: none;">Дальше</button>
+                        </div>
+                        <img class="shop-zheka" id="shopZheka" src="10317.gif" alt="Жека">
+                    </div>
+                </div>
+            </div>
+
+            <div class="shop2-page" id="shop2Page">
+                <div class="shop2-page-bg"></div>
+                <div class="shop2-page-header">
+                    <button class="shop2-page-back" id="shop2BackBtn">
+                        <img src="exit.png" alt="Выход">
+                    </button>
+                    <div class="shop2-page-coins">
+                        <img src="gifmoney.png" alt="">
+                        <span id="shop2Coins">0</span>
+                    </div>
+                </div>
+                <div class="shop2-page-body">
+                    <div class="shop2-bank" id="shop2Bank"></div>
+                    <div class="shop2-zheka-col">
+                        <div class="shop2-speech" id="shop2Speech">
+                            <div class="tutorial-speech-text" id="shop2SpeechText"></div>
+                        </div>
+                        <img class="shop2-zheka" id="shop2Echpochmak" src="эчпочмак.gif" alt="Эчпочмак">
+                    </div>
+                </div>
+            </div>
+
+            <div class="top-bar">
+                <div class="sun-meter">
+                    <div class="sun-orb">
+                        <img src="https://cdn-icons-png.flaticon.com/512/2720/2720081.png" alt="Солнце">
+                    </div>
+                    <div class="sun-count-wrapper">
+                        <span id="sunCount">150</span>
+                    </div>
+                </div>
+                <div class="seed-bank" id="seedBank">
+                </div>
+            </div>
+            <div class="lawn-container">
+                <div class="lawn" id="lawn"></div>
+                <div class="tools-panel" id="toolsPanel"></div>
+            </div>
+
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar" id="progressBar"></div>
+                <img class="progress-head" id="progressHead" src="loil.png" alt="Head">
+            </div>
+
+            <div class="pause-menu" id="pauseMenu">
+                <div class="pause-menu-bg"></div>
+                <div class="pause-menu-content">
+                    <button class="pause-menu-btn" id="resumeBtn">
+                        <img src="exit.png" alt="Продолжить">
+                    </button>
+
+                    <div class="pause-menu-item">
+                        <span class="pause-menu-label">МУЗЫКА</span>
+                        <button class="pause-menu-btn" id="musicToggleBtn">
+                            <img id="musicToggleImg" src="дада.png" alt="Музыка">
+                        </button>
+                    </div>
+
+                    <div class="pause-menu-item">
+                        <span class="pause-menu-label">ЗВУКИ</span>
+                        <button class="pause-menu-btn" id="soundToggleBtn">
+                            <img id="soundToggleImg" src="дада.png" alt="Звуки">
+                        </button>
+                    </div>
+
+                    <button class="pause-menu-btn" id="resetProgressBtnPause" style="margin-top: 10px;">
+                        <img src="сброс.png" alt="Сброс прогресса">
+                    </button>
+                </div>
+            </div>
+
         </div>
     </div>
+    <img class="ghost-plant" id="ghostPlant" style="display: none;" alt="">
 
-    <div class="top-bar">
-        <div class="sun-meter">
-            <div class="sun-orb"><img src="https://cdn-icons-png.flaticon.com/512/2720/2720081.png" alt="Солнце"></div>
-            <div class="sun-count-wrapper"><span id="sunCount">150</span></div>
-        </div>
-        <div class="seed-bank" id="seedBank"></div>
-    </div>
-    <div class="lawn-container">
-        <div class="lawn" id="lawn"></div>
-        <div class="tools-panel" id="toolsPanel"></div>
-    </div>
-
-    <div class="progress-container" id="progressContainer">
-        <div class="progress-bar" id="progressBar"></div>
-        <img class="progress-head" id="progressHead" src="loil.png" alt="Head">
-    </div>
-
-    <div class="pause-menu" id="pauseMenu">
-        <div class="pause-menu-bg"></div>
-        <div class="pause-menu-content">
-            <button class="pause-menu-btn" id="resumeBtn"><img src="exit.png" alt="Продолжить"></button>
-            <div class="pause-menu-item">
-                <span class="pause-menu-label">МУЗЫКА</span>
-                <button class="pause-menu-btn" id="musicToggleBtn"><img id="musicToggleImg" src="дада.png" alt="Музыка"></button>
-            </div>
-            <div class="pause-menu-item">
-                <span class="pause-menu-label">ЗВУКИ</span>
-                <button class="pause-menu-btn" id="soundToggleBtn"><img id="soundToggleImg" src="дада.png" alt="Звуки"></button>
-            </div>
-            <button class="pause-menu-btn" id="resetProgressBtnPause" style="margin-top:10px;"><img src="сброс.png" alt="Сброс прогресса"></button>
-        </div>
-    </div>
-
-    <div id="nightOverlay"></div>
-    <div id="hawaiiOverlay"></div>
-</div>
-</div>
-<img class="ghost-plant" id="ghostPlant" style="display: none;" alt="">
-
-<script src="base.js"></script>
-<script src="plants.js"></script>
-<script src="zombies.js"></script>
-<script src="shekafraza.js"></script>
-<script src="account.js"></script>
-<script src="tickets.js"></script>
-<script src="shop.js"></script>
-<script src="shop2.js"></script>
-<script src="tutorial.js"></script>
-<script src="locations.js"></script>
-<script>
-setTimeout(function () {
-    var loading = document.getElementById('loadingScreen');
-    var splash = document.getElementById('splashScreen');
-    var menu = document.getElementById('menuOverlay');
-    if (loading) loading.classList.add('hidden');
-    if (splash) splash.classList.add('hidden');
-    if (menu) { menu.classList.remove('hidden'); menu.style.display = ''; }
-    try { if (window.__game && window.__game.audioManager) window.__game.audioManager.playMenuMusic(); } catch (e) {}
-}, 2500);
-</script>
+    <script src="base.js"></script>
+    <script src="plants.js"></script>
+    <script src="zombies.js"></script>
+    <script src="shekafraza.js"></script>
+    <script src="account.js"></script>
+    <script src="tickets.js"></script>
+    <script src="shop.js"></script>
+    <script src="shop2.js"></script>
+    <script src="tutorial.js"></script>
 </body>
 </html>
