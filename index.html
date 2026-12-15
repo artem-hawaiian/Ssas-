@@ -1,1490 +1,1878 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Plants vs Moderators</title>
-    <link rel="icon" type="image/png" href="loil.png">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        html, body {
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-        }
-
-        body {
-            background: #000000;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: 'Arial', sans-serif;
-            position: fixed;
-            inset: 0;
-            touch-action: none;
-            -ms-touch-action: none;
-            overscroll-behavior: none;
-            -webkit-user-select: none;
-            -webkit-touch-callout: none;
-        }
-
-        .game-wrapper {
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-
-        .game-container {
-            width: 1280px;
-            height: 800px;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            background: #5b8c4e;
-            margin: 0;
-            border: 4px solid #000000;
-            box-shadow: 0 0 30px rgba(0,0,0,0.8);
-            overflow: hidden;
-            transform-origin: center center;
-            transform: scale(var(--game-scale, 1));
-            flex-shrink: 0;
-            touch-action: none;
-            -ms-touch-action: none;
-            will-change: transform;
-        }
-
-        .loading-screen {
-            position: absolute;
-            inset: 0;
-            z-index: 6000;
-            background: #ffffff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: opacity 0.6s ease;
-        }
-        .loading-screen.hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
-        .loading-video {
-            width: 400px;
-            max-width: 80%;
-            height: auto;
-            border-radius: 8px;
-            pointer-events: none;
-        }
-        .loading-progress {
-            margin-top: 24px;
-            color: #000000;
-            font-size: 20px;
-            font-weight: 700;
-            letter-spacing: 1px;
-        }
-        .loading-file {
-            margin-top: 8px;
-            color: #333333;
-            font-size: 13px;
-            font-weight: 600;
-            max-width: 80%;
-            text-align: center;
-            min-height: 18px;
-            word-break: break-all;
-        }
-        .loading-bar-wrap {
-            position: relative;
-            width: 600px;
-            max-width: 80%;
-            height: 40px;
-            margin-top: 16px;
-            background: #e0e0e0;
-            border: 3px solid #000000;
-            border-radius: 6px;
-            overflow: visible;
-        }
-        .loading-bar-fill {
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 0%;
-            background: linear-gradient(#8cd44a, #4c9a1c);
-            border-radius: 3px;
-            transition: width 0.2s linear;
-        }
-        .loading-zombie {
-            position: absolute;
-            top: 50%;
-            left: 0%;
-            width: 64px;
-            height: 64px;
-            object-fit: contain;
-            transform: translate(-50%, -60%);
-            transition: left 0.2s linear;
-            pointer-events: none;
-            z-index: 2;
-        }
-
-        .splash-screen {
-            position: absolute;
-            inset: 0;
-            z-index: 5500;
-            background: #000000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: opacity 0.8s ease;
-            pointer-events: none;
-        }
-        .splash-screen.hidden {
-            opacity: 0;
-        }
-        .splash-logo {
-            width: 280px;
-            image-rendering: auto;
-        }
-
-        .menu-overlay {
-            position: absolute;
-            inset: 0;
-            z-index: 4500;
-            background: #0a0a0a;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-        .menu-overlay.hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .menu-bg {
-            position: absolute;
-            inset: 0;
-            background-image: url('фон1.png');
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            opacity: 0.95;
-        }
-
-        .menu-content {
-            position: relative;
-            z-index: 2;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 30px;
-            width: 100%;
-            max-width: 500px;
-            padding: 20px;
-        }
-
-        .start-btn {
-            width: 360px;
-            max-width: 80vw;
-            cursor: pointer;
-            transition: transform 0.15s ease;
-            border: none;
-            outline: none;
-            background: transparent;
-            padding: 0;
-        }
-        .start-btn:hover { transform: scale(1.05); }
-        .start-btn:active { transform: scale(0.95); }
-
-        .shop-buttons-row {
-            display: flex;
-            flex-direction: row;
-            gap: 20px;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-        }
-
-        .shop-btn {
-            width: 180px;
-            max-width: 55vw;
-            cursor: pointer;
-            transition: transform 0.15s ease;
-            margin-top: 0;
-            position: relative;
-            z-index: 5;
-        }
-        .shop-btn:hover { transform: scale(1.05); }
-        .shop-btn:active { transform: scale(0.95); }
-
-        .pause-btn {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            z-index: 3000;
-            width: 54px;
-            height: 54px;
-            cursor: pointer;
-            background: none;
-            border: none;
-            padding: 0;
-            transition: transform 0.15s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .pause-btn:hover { transform: scale(1.1); }
-        .pause-btn img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            display: block;
-        }
-
-        .zoom-controls {
-            position: absolute;
-            top: 70px;
-            right: 12px;
-            z-index: 3000;
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-        .zoom-btn {
-            width: 44px;
-            height: 44px;
-            background: rgba(0,0,0,0.5);
-            border: 2px solid rgba(255,255,255,0.3);
-            border-radius: 50%;
-            color: #fff;
-            font-size: 24px;
-            font-weight: bold;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .zoom-btn:hover { background: rgba(0,0,0,0.7); }
-
-        .pause-menu {
-            position: absolute;
-            inset: 0;
-            z-index: 5200;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 0, 0, 0.6);
-        }
-        .pause-menu.open { display: flex; }
-        .pause-menu-bg {
-            position: absolute;
-            inset: 0;
-            background-image: url('фонменю.png');
-            background-size: contain;
-            background-position: center;
-            background-repeat: no-repeat;
-            z-index: 1;
-        }
-        .pause-menu-content {
-            position: relative;
-            z-index: 2;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 15px;
-            width: 100%;
-            max-width: 350px;
-            margin: 0 auto;
-        }
-        .pause-menu-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 5px;
-            width: 100%;
-        }
-        .pause-menu-label {
-            color: #ffffff;
-            font-size: 16px;
-            font-weight: bold;
-            text-shadow: 1px 1px 2px #000;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-        .pause-menu-btn {
-            width: 100%;
-            max-width: 250px;
-            cursor: pointer;
-            background: none;
-            border: none;
-            padding: 0;
-            transition: transform 0.15s ease;
-        }
-        .pause-menu-btn:hover { transform: scale(1.05); }
-        .pause-menu-btn img {
-            width: 100%;
-            height: auto;
-            max-height: 60px;
-            display: block;
-            object-fit: contain;
-        }
-
-        .top-bar {
-            position: relative;
-            display: flex;
-            align-items: flex-start;
-            justify-content: flex-start;
-            height: 82px;
-            padding: 0;
-            background: linear-gradient(rgba(100, 35, 10, 0.18), rgba(55, 20, 5, 0.25)), #8b3f16;
-            border: 3px solid #321506;
-            border-bottom: 4px solid #281005;
-            box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), inset 0 -4px 8px rgba(0,0,0,0.35), 0 2px 4px rgba(0,0,0,0.5);
-            flex-shrink: 0;
-            z-index: 100;
-        }
-        .top-bar::before {
-            content: "";
-            position: absolute;
-            inset: 3px;
-            pointer-events: none;
-            background: repeating-linear-gradient(8deg, transparent 0px, transparent 12px, rgba(45, 12, 2, 0.12) 13px, transparent 15px);
-            opacity: 0.7;
-        }
-
-        .sun-meter {
-            position: relative;
-            width: 74px;
-            height: 82px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin-left: 5px;
-            z-index: 2;
-        }
-        .sun-orb {
-            position: relative;
-            width: 58px;
-            height: 58px;
-            margin-top: -3px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            background: radial-gradient(circle at 50% 45%, #fffde7 0%, #fff700 18%, #ffd000 40%, #e86b00 65%, #672000 100%);
-            border: 3px solid #3b1605;
-            box-shadow: inset 0 0 7px rgba(255,255,255,0.8), 0 2px 4px rgba(0,0,0,0.7);
-        }
-        .sun-orb::before {
-            content: "";
-            position: absolute;
-            inset: -5px;
-            border-radius: 50%;
-            border: 2px solid #bd7434;
-            box-shadow: inset 0 0 5px #000, 0 0 3px #000;
-        }
-        .sun-orb img {
-            width: 48px;
-            height: 48px;
-            object-fit: contain;
-            filter: drop-shadow(0 1px 1px #6b2c00) drop-shadow(0 0 3px #fff000);
-        }
-        .sun-count-wrapper {
-            position: absolute;
-            top: 61px;
-            left: 8px;
-            width: 55px;
-            height: 22px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #f5ead2;
-            border: 2px solid #4b2814;
-            border-radius: 4px;
-            box-shadow: inset 0 1px 2px rgba(255,255,255,0.8), 0 1px 2px rgba(0,0,0,0.7);
-        }
-        .sun-count-wrapper span {
-            font-family: Arial, sans-serif;
-            font-size: 17px;
-            font-weight: 900;
-            color: #25160c;
-            text-shadow: 0 1px #fff;
-        }
-
-        .seed-bank {
-            display: flex;
-            gap: 3px;
-            margin-left: 2px;
-            height: 76px;
-            z-index: 2;
-            position: relative;
-            background: url('three.png') center/cover no-repeat, #7a4a1e;
-            border: 2px solid #3a1e0a;
-            border-radius: 6px;
-            padding: 0 4px;
-            min-width: 50px;
-        }
-
-        .seed {
-            position: relative;
-            width: 50px;
-            height: 68px;
-            margin-top: 5px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            cursor: pointer;
-            background: linear-gradient(135deg, #e9e0b5 0%, #cfc28b 50%, #a99a65 100%);
-            border: 2px solid #301a0c;
-            border-radius: 3px;
-            box-shadow: inset 1px 1px 0 rgba(255,255,255,0.65), inset -1px -1px 0 rgba(0,0,0,0.35), 0 2px 2px rgba(0,0,0,0.5);
-            transition: transform 0.12s, filter 0.12s;
-        }
-        .seed:hover {
-            transform: translateY(-2px);
-            filter: brightness(1.08);
-        }
-        .seed.selected {
-            border: 3px solid #fff200;
-            box-shadow: inset 1px 1px 0 rgba(255,255,255,0.8);
-            transform: translateY(-2px);
-        }
-        .seed.disabled {
-            opacity: 0.48;
-            filter: grayscale(0.8);
-            pointer-events: none;
-        }
-        .seed-cooldown {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0,0,0,0.55);
-            height: 0%;
-            pointer-events: none;
-            border-radius: 0 0 2px 2px;
-            transition: height 0.1s linear;
-        }
-        .seed-image {
-            width: 46px;
-            height: 51px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-        .seed img {
-            width: 43px;
-            height: 43px;
-            object-fit: contain;
-            display: block;
-        }
-        .seed .cost {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 17px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #eee4c3;
-            border-top: 1px solid #6b542d;
-            font-size: 12px;
-            line-height: 12px;
-            font-weight: 900;
-            color: #21150b;
-            text-shadow: 0 1px #fff;
-        }
-
-        .lawn-container {
-            position: relative;
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 12px;
-            overflow: hidden;
-        }
-
-        .lawn {
-            display: grid;
-            grid-template-rows: repeat(5, 1fr);
-            gap: 0;
-            position: relative;
-            width: 100%;
-            height: 100%;
-            max-width: 1200px;
-        }
-
-        .row {
-            display: grid;
-            grid-template-columns: repeat(9, 1fr);
-            gap: 0;
-            position: relative;
-            min-height: 0;
-        }
-
-        .cell {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            cursor: pointer;
-            min-height: 0;
-            transition: filter 0.15s;
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            aspect-ratio: 1;
-            contain: layout paint;
-        }
-        .cell:hover {
-            filter: brightness(1.2);
-            z-index: 1;
-        }
-        .cell.occupied {
-            cursor: not-allowed;
-            filter: none;
-        }
-
-        .plant {
-            width: 80%;
-            height: 80%;
-            object-fit: contain;
-            position: absolute;
-            z-index: 5;
-            pointer-events: none;
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            will-change: filter;
-        }
-        .plant.ushlepok {
-            width: 95%;
-            height: 95%;
-        }
-        .plant.flash-white {
-            filter: brightness(2) drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-        }
-        .plant.sun-flash {
-            filter: brightness(1.8) drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-            transition: filter 0.1s;
-        }
-        .plant.phase-2,
-        .plant.phase-3 {
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-        }
-        .plant.egg-black {
-            filter: brightness(0.15) drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-        }
-        .plant.mina {
-            width: 60%;
-            height: 60%;
-        }
-        .plant.mina-armed {
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-        }
-        .plant.mina-sleep {
-            filter: brightness(0.85) drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-        }
-
-        .explosion {
-            position: absolute;
-            width: 140px;
-            height: 140px;
-            object-fit: contain;
-            z-index: 20;
-            pointer-events: none;
-            transform: translate(-50%, -50%);
-            animation: boomFade 0.8s ease-out forwards;
-        }
-        @keyframes boomFade {
-            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6); }
-            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4); }
-        }
-
-        .zombie {
-            position: absolute;
-            width: 100px;
-            height: 115px;
-            object-fit: contain;
-            z-index: 7;
-            pointer-events: none;
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
-            image-rendering: pixelated;
-            will-change: left, filter;
-        }
-        .zombie.flash-white {
-            filter: brightness(2) drop-shadow(0 2px 2px rgba(0,0,0,0.3));
-        }
-
-        .projectile {
-            position: absolute;
-            width: 28px;
-            height: 28px;
-            object-fit: contain;
-            z-index: 6;
-            pointer-events: none;
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-            will-change: left;
-        }
-
-        .mower {
-            position: absolute;
-            width: 70px;
-            height: 60px;
-            object-fit: contain;
-            z-index: 9;
-            pointer-events: none;
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
-            left: -15px;
-            bottom: 5px;
-            will-change: left;
-        }
-
-        .sun {
-            position: absolute;
-            width: 40px;
-            height: 40px;
-            z-index: 12;
-            cursor: pointer;
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
-            pointer-events: auto;
-            transition: transform 0.15s, opacity 0.5s ease;
-            will-change: top, transform;
-        }
-        .sun:hover { transform: scale(1.15); }
-
-        .ghost-plant {
-            position: fixed;
-            pointer-events: none;
-            z-index: 1000;
-            opacity: 0.4;
-            width: 55px;
-            height: 55px;
-            object-fit: contain;
-            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-            transform: translate(-50%, -50%);
-            will-change: left, top;
-        }
-
-        .particle {
-            position: absolute;
-            width: 32px;
-            height: 32px;
-            object-fit: contain;
-            pointer-events: none;
-            z-index: 15;
-            animation: particleFade 0.8s ease-out forwards;
-        }
-        @keyframes particleFade {
-            0% { transform: translate(0, 0) scale(1); opacity: 1; }
-            100% { transform: translate(var(--tx), var(--ty)) scale(0.2); opacity: 0; }
-        }
-        .sun-fade-in { animation: sunFadeIn 0.5s ease forwards; }
-        @keyframes sunFadeIn {
-            0% { opacity: 0; transform: scale(0.5); }
-            100% { opacity: 1; transform: scale(1); }
-        }
-        .sun-fade-out { animation: sunFadeOut 0.5s ease forwards; }
-        @keyframes sunFadeOut {
-            0% { opacity: 1; transform: scale(1); }
-            100% { opacity: 0; transform: scale(0.5); }
-        }
-
-        .account-widget {
-            position: absolute;
-            top: 16px;
-            left: 16px;
-            z-index: 1200;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 4px;
-            pointer-events: auto;
-        }
-        .account-avatar-wrap { position: relative; }
-        .account-avatar {
-            width: 64px;
-            height: 64px;
-            object-fit: cover;
-            border: 3px solid #000;
-            background: #222;
-            display: block;
-        }
-        .account-avatar-edit {
-            position: absolute;
-            right: -4px;
-            bottom: -4px;
-            width: 20px;
-            height: 20px;
-            background: #fff;
-            color: #000;
-            font-size: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            border: 2px solid #000;
-            font-weight: 900;
-        }
-        .account-nick {
-            max-width: 120px;
-            color: #fff;
-            font-weight: 700;
-            font-size: 13px;
-            text-align: left;
-            background: none;
-            padding: 0;
-            cursor: pointer;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            border-bottom: 1px dashed rgba(255,255,255,0.5);
-        }
-        .account-coins {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            color: #fff;
-            font-weight: 700;
-            font-size: 13px;
-        }
-        .account-coins img { width: 16px; height: 16px; object-fit: contain; }
-
-        .shop-page {
-            position: absolute;
-            inset: 0;
-            z-index: 3500;
-            display: none;
-            flex-direction: column;
-            background: #ffffff;
-        }
-        .shop-page.open { display: flex; }
-        .shop-page-bg {
-            position: absolute;
-            inset: 0;
-            background: #ffffff;
-            z-index: 0;
-        }
-        .shop-page-header {
-            position: relative;
-            z-index: 10;
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-            padding: 10px 16px;
-            background: #ffffff;
-            border-bottom: 3px solid #0d1528;
-        }
-        .shop-page-back {
-            background: transparent;
-            border: none;
-            padding: 0;
-            cursor: pointer;
-            display: block;
-            z-index: 10;
-            pointer-events: auto;
-        }
-        .shop-page-back img {
-            height: 40px;
-            width: auto;
-            display: block;
-        }
-        .shop-page-coins {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            color: #0d1528;
-            font-weight: 900;
-            font-size: 18px;
-            margin-left: 20px;
-        }
-        .shop-page-coins img { width: 24px; height: 24px; object-fit: contain; }
-        .shop-page-body {
-            position: relative;
-            z-index: 2;
-            flex: 1;
-            padding: 16px;
-            overflow: hidden;
-        }
-
-        .shop-bank {
-            position: absolute;
-            top: 16px;
-            left: 16px;
-            bottom: 16px;
-            right: 540px;
-            padding: 16px;
-            overflow-y: auto;
-        }
-        .shop-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            grid-template-rows: repeat(2, 1fr);
-            gap: 24px;
-            width: 100%;
-            height: 100%;
-            justify-items: center;
-            align-items: center;
-        }
-        .shop-slot {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            width: 100%;
-            max-width: 320px;
-            height: 100%;
-            max-height: 400px;
-        }
-        .shop-slot:nth-child(1) { transform: rotate(-2.5deg); }
-        .shop-slot:nth-child(2) { transform: rotate(1.5deg); }
-        .shop-slot:nth-child(3) { transform: rotate(2.8deg); }
-        .shop-slot:nth-child(4) { transform: rotate(-1.2deg); }
-        .shop-slot:hover { filter: brightness(1.06); }
-        .shop-slot.bought { filter: grayscale(0.6); opacity: 0.85; }
-        .shop-slot.cant { filter: brightness(0.85); }
-        .shop-slot-name { display: none; }
-        .shop-slot-img {
-            width: 100%;
-            height: 100%;
-            max-height: 280px;
-            aspect-ratio: 3 / 4;
-            object-fit: contain;
-            display: block;
-            pointer-events: none;
-        }
-        .shop-slot-sold {
-            position: absolute;
-            top: 40%;
-            left: 0;
-            right: 0;
-            text-align: center;
-            color: #d40000;
-            font-weight: 900;
-            font-size: 18px;
-            text-shadow: 0 2px 2px #fff;
-            transform: rotate(-12deg);
-            pointer-events: none;
-            z-index: 3;
-        }
-        .shop-slot-tag {
-            height: 26px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 4px;
-            font-size: 15px;
-            font-weight: 900;
-            color: #21150b;
-            text-shadow: 0 1px #fff;
-            flex-shrink: 0;
-            background: #eee4c3;
-            border: 2px solid #301a0c;
-            border-radius: 6px;
-            margin-top: 4px;
-        }
-        .shop-slot-tag img { width: 18px; height: 18px; }
-        .shop-detail-buy {
-            height: 32px;
-            font-weight: 900;
-            font-size: 13px;
-            background: #8cd44a;
-            border: 2px solid #301a0c;
-            border-radius: 6px;
-            cursor: pointer;
-            flex-shrink: 0;
-            margin-top: 4px;
-        }
-        .shop-detail-buy:disabled { background: #999; cursor: not-allowed; }
-
-        .shop-zheka-col {
-            position: absolute;
-            right: 0;
-            bottom: 0;
-            z-index: 3;
-            width: 600px;
-            height: 720px;
-            max-width: 50vw;
-            max-height: 90vh;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-            justify-content: flex-end;
-            pointer-events: auto;
-        }
-        .shop-speech {
-            position: relative;
-            background: #ffffff;
-            color: #2a2e3d;
-            border: 4px solid #66c4ce;
-            border-radius: 16px;
-            padding: 20px 24px;
-            font-family: 'Arial', sans-serif;
-            font-weight: 600;
-            font-size: 17px;
-            line-height: 1.4;
-            text-align: left;
-            margin-bottom: 20px;
-            margin-right: 20px;
-            max-width: 90%;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        }
-        .shop-speech::after {
-            content: "";
-            position: absolute;
-            bottom: -14px;
-            right: 40px;
-            border-width: 14px 14px 0;
-            border-style: solid;
-            border-color: #66c4ce transparent transparent transparent;
-        }
-        .shop-speech::before {
-            content: "";
-            position: absolute;
-            bottom: -9px;
-            right: 44px;
-            border-width: 10px 10px 0;
-            border-style: solid;
-            border-color: #ffffff transparent transparent transparent;
-            z-index: 1;
-        }
-        .shop-zheka {
-            width: 100%;
-            height: 100%;
-            max-width: 100%;
-            max-height: 100%;
-            cursor: pointer;
-            object-fit: contain;
-            object-position: bottom right;
-            image-rendering: pixelated;
-        }
-
-        .tutorial-overlay {
-            position: absolute;
-            inset: 0;
-            z-index: 5000;
-            display: none;
-            pointer-events: none;
-        }
-        .tutorial-overlay.open { display: block; }
-        .tutorial-zheka {
-            position: absolute;
-            right: 20px;
-            bottom: 20px;
-            width: 400px;
-            height: 500px;
-            object-fit: contain;
-            object-position: bottom right;
-            z-index: 5050;
-        }
-        .tutorial-speech {
-            position: absolute;
-            right: 20px;
-            bottom: 480px;
-            width: 420px;
-            min-height: 100px;
-            background: #ffffff;
-            color: #2a2e3d;
-            border: 4px solid #66c4ce;
-            border-radius: 16px;
-            padding: 20px 24px;
-            font-family: 'Arial', sans-serif;
-            font-weight: 600;
-            font-size: 17px;
-            line-height: 1.4;
-            text-align: left;
-            z-index: 5100;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            pointer-events: auto;
-        }
-        .tutorial-speech::after {
-            content: "";
-            position: absolute;
-            bottom: -14px;
-            right: 80px;
-            border-width: 14px 14px 0;
-            border-style: solid;
-            border-color: #66c4ce transparent transparent transparent;
-        }
-        .tutorial-speech::before {
-            content: "";
-            position: absolute;
-            bottom: -9px;
-            right: 84px;
-            border-width: 10px 10px 0;
-            border-style: solid;
-            border-color: #ffffff transparent transparent transparent;
-            z-index: 1;
-        }
-        .tutorial-speech-close {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            width: 28px;
-            height: 28px;
-            background: #ffffff;
-            border: 3px solid #66c4ce;
-            border-radius: 50%;
-            color: #66c4ce;
-            font-size: 18px;
-            font-weight: bold;
-            line-height: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: transform 0.1s;
-            pointer-events: auto;
-        }
-        .tutorial-speech-close:hover { transform: scale(1.1); }
-        .tutorial-speech-next {
-            align-self: flex-end;
-            margin-top: 15px;
-            padding: 8px 20px;
-            background: #ffffff;
-            border: 3px solid #66c4ce;
-            border-radius: 8px;
-            color: #2a2e3d;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background 0.15s, transform 0.1s;
-            pointer-events: auto;
-        }
-        .tutorial-speech-next:hover { background: #f0fbfc; }
-        .tutorial-speech-next:active { transform: scale(0.95); }
-        .tutorial-speech-text {
-            padding-right: 20px;
-            margin-bottom: 10px;
-        }
-
-        .game-over-screen {
-            position: absolute;
-            inset: 0;
-            z-index: 4000;
-            background: #000000;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 20px;
-            cursor: pointer;
-        }
-        .game-over-screen.hidden { display: none; }
-        .game-over-img {
-            width: 100%;
-            height: 80%;
-            object-fit: contain;
-        }
-
-        .progress-container {
-            position: absolute;
-            bottom: 10px;
-            right: 10px;
-            left: auto;
-            width: 200px;
-            height: 20px;
-            background: #222;
-            border: 2px solid #000;
-            border-radius: 10px;
-            display: none;
-            z-index: 50;
-        }
-        .progress-bar {
-            position: absolute;
-            right: 0;
-            top: 0;
-            bottom: 0;
-            width: 0%;
-            background: #d40000;
-            border-radius: 8px;
-        }
-        .progress-head {
-            position: absolute;
-            top: 50%;
-            right: 0%;
-            width: 30px;
-            height: 30px;
-            transform: translate(50%, -50%);
-            z-index: 2;
-        }
-
-        .tools-panel {
-            position: absolute;
-            left: 10px;
-            bottom: 10px;
-            display: none;
-            flex-direction: row;
-            gap: 8px;
-            z-index: 200;
-        }
-        .tools-panel .tool-slot {
-            position: relative;
-            width: 56px;
-            height: 56px;
-            background: linear-gradient(135deg, #e9e0b5 0%, #cfc28b 50%, #a99a65 100%);
-            border: 2px solid #301a0c;
-            border-radius: 6px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-        .tools-panel .tool-slot img {
-            width: 44px;
-            height: 44px;
-            object-fit: contain;
-            pointer-events: none;
-        }
-        .tools-panel .tool-slot.selected {
-            border-color: #fff200;
-            box-shadow: 0 0 0 2px #fff200;
-        }
-        .tools-panel .tool-cooldown {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0,0,0,0.55);
-            height: 0%;
-            pointer-events: none;
-            transition: height 0.1s linear;
-        }
-
-        .shop2-page {
-            position: absolute;
-            inset: 0;
-            z-index: 3500;
-            display: none;
-            flex-direction: column;
-            background: #fff8e7;
-        }
-        .shop2-page.open { display: flex; }
-        .shop2-page-bg {
-            position: absolute;
-            inset: 0;
-            background: #fff8e7;
-            z-index: 0;
-        }
-        .shop2-page-header {
-            position: relative;
-            z-index: 10;
-            display: flex;
-            align-items: center;
-            padding: 10px 16px;
-            background: #fff8e7;
-            border-bottom: 3px solid #0d1528;
-        }
-        .shop2-page-back {
-            background: transparent;
-            border: none;
-            padding: 0;
-            cursor: pointer;
-            display: block;
-            z-index: 10;
-            pointer-events: auto;
-        }
-        .shop2-page-back img { height: 40px; width: auto; display: block; }
-        .shop2-page-coins {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            color: #0d1528;
-            font-weight: 900;
-            font-size: 18px;
-            margin-left: 20px;
-        }
-        .shop2-page-coins img { width: 24px; height: 24px; object-fit: contain; }
-        .shop2-page-body {
-            position: relative;
-            z-index: 2;
-            flex: 1;
-            padding: 16px;
-            overflow: hidden;
-        }
-        .shop2-bank {
-            position: absolute;
-            top: 16px;
-            left: 16px;
-            bottom: 16px;
-            right: 540px;
-            padding: 16px;
-            overflow-y: auto;
-        }
-        .shop2-plant-selector {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-        .shop2-selector-label {
-            font-weight: 900;
-            color: #2a2e3d;
-            font-size: 14px;
-        }
-        .shop2-plant-btn {
-            padding: 6px 12px;
-            background: #eee4c3;
-            border: 2px solid #301a0c;
-            border-radius: 6px;
-            font-weight: 900;
-            cursor: pointer;
-            font-size: 13px;
-        }
-        .shop2-plant-btn.selected {
-            background: #8cd44a;
-            border-color: #2a5a0c;
-        }
-        .shop-slot-count {
-            font-weight: 900;
-            font-size: 13px;
-            color: #21150b;
-            text-shadow: 0 1px #fff;
-            margin-top: 2px;
-        }
-        .shop2-zheka-col {
-            position: absolute;
-            right: 0;
-            bottom: 0;
-            z-index: 3;
-            width: 600px;
-            height: 720px;
-            max-width: 50vw;
-            max-height: 90vh;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-            justify-content: flex-end;
-            pointer-events: auto;
-        }
-        .shop2-speech {
-            position: relative;
-            background: #ffffff;
-            color: #2a2e3d;
-            border: 4px solid #000;
-            border-radius: 16px;
-            padding: 20px 24px;
-            font-family: 'Arial', sans-serif;
-            font-weight: 600;
-            font-size: 17px;
-            line-height: 1.4;
-            text-align: left;
-            margin-bottom: 20px;
-            margin-right: 20px;
-            max-width: 90%;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        }
-        .shop2-speech::after {
-            content: "";
-            position: absolute;
-            bottom: -14px;
-            right: 40px;
-            border-width: 14px 14px 0;
-            border-style: solid;
-            border-color: #000 transparent transparent transparent;
-        }
-        .shop2-speech::before {
-            content: "";
-            position: absolute;
-            bottom: -9px;
-            right: 44px;
-            border-width: 10px 10px 0;
-            border-style: solid;
-            border-color: #ffffff transparent transparent transparent;
-            z-index: 1;
-        }
-        .shop2-zheka {
-            width: 100%;
-            height: 100%;
-            max-width: 100%;
-            max-height: 100%;
-            cursor: pointer;
-            object-fit: contain;
-            object-position: bottom right;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>Game</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; touch-action: none; user-select: none; }
+  #game { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .crt-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    background:
+      radial-gradient(circle, rgba(0,0,0,0) 55%, rgba(0,0,0,0.85) 100%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.25) 0px, rgba(0,0,0,0.25) 1px, transparent 1px, transparent 3px);
+  }
+  .noise {
+    position: fixed; inset: 0; pointer-events: none; opacity: 0.06; z-index: 11;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  #timer { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); color: #fff; font-family: monospace; font-size: 32px; text-shadow: 0 0 8px #000; z-index: 12; pointer-events: none; }
+  #rooms { position: fixed; bottom: 10px; right: 10px; color: #fff; font-family: monospace; font-size: 32px; text-shadow: 0 0 8px #000; z-index: 12; pointer-events: none; }
+  #inv { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 12; }
+  #inv div { width: 48px; height: 48px; border: 2px solid #888; background: #222; background-size: cover; background-position: center; color: #fff; font: bold 16px monospace; text-align: right; padding: 2px 4px; text-shadow: 0 0 4px #000; }
+  #map { position: fixed; top: 10px; right: 10px; width: 180px; height: 180px; border: 2px solid #888; background: rgba(0,0,0,0.6); z-index: 12; display: none; pointer-events: none; image-rendering: pixelated; }
+  #hp { position: fixed; top: 10px; left: 10px; width: 200px; height: 16px; border: 2px solid #888; background: #300; z-index: 12; }
+  #hpbar { height: 100%; width: 100%; background: #c00; transition: width 0.2s; }
+  #eye { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 400px; height: 400px; max-width: 80vw; max-height: 80vw; background-size: cover; background-position: center; z-index: 20; display: none; pointer-events: none; }
+  #crosshair { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 6px; height: 6px; background: #fff; border-radius: 50%; z-index: 12; pointer-events: none; opacity: 0.7; }
+  #dead { position: fixed; inset: 0; background: #f00; opacity: 0; z-index: 100; pointer-events: none; transition: opacity 0.3s; }
+  #glitch { position: fixed; inset: 0; pointer-events: none; z-index: 99; opacity: 0; background: repeating-linear-gradient(0deg, rgba(255,0,0,0.2) 0px, rgba(255,0,0,0.2) 2px, transparent 2px, transparent 4px); }
+  #crash { position: fixed; inset: 0; background: #000; z-index: 200; display: none; color: #f00; font-family: monospace; font-size: 24px; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  #joy { position: fixed; bottom: 30px; left: 30px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.25); z-index: 15; display: none; touch-action: none; }
+  #joyKnob { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,0.3); border: 2px solid rgba(255,255,255,0.5); }
+  #btnE { position: fixed; bottom: 60px; right: 40px; width: 90px; height: 90px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.35); color: #fff; font-family: monospace; font-size: 34px; display: none; align-items: center; justify-content: center; z-index: 15; touch-action: none; }
+  #btnE:active { background: rgba(255,255,255,0.3); }
+  #inv div { cursor: pointer; }
+  #see { position: fixed; top: 40%; left: 50%; transform: translate(-50%,-50%); width: min(62vh, 82vw); height: min(62vh, 82vw); background-size: contain; background-repeat: no-repeat; background-position: center; z-index: 20; display: none; pointer-events: none; animation: seeShake 0.09s infinite; }
+  @keyframes seeShake {
+    0% { transform: translate(-50%,-50%) translate(0,0); }
+    25% { transform: translate(-50%,-50%) translate(-5px,3px); }
+    50% { transform: translate(-50%,-50%) translate(5px,-3px); }
+    75% { transform: translate(-50%,-50%) translate(-3px,-5px); }
+    100% { transform: translate(-50%,-50%) translate(0,0); }
+  }
+  #qte { position: fixed; inset: 0; z-index: 25; display: none; pointer-events: none; }
+  .qb { position: absolute; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%; background: radial-gradient(circle, rgba(255,70,70,0.95) 0%, rgba(170,0,0,0.9) 70%); border: 4px solid #fff; box-shadow: 0 0 24px 8px rgba(255,40,40,0.9); display: flex; align-items: center; justify-content: center; color: #fff; font: bold 36px monospace; text-shadow: 0 0 6px #000; pointer-events: auto; touch-action: none; animation: qbPulse 0.45s infinite alternate; }
+  @keyframes qbPulse { from { transform: scale(0.92); } to { transform: scale(1.1); } }
+  @media (pointer: coarse) { .qb span { display: none; } }
+  #qteBar { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); width: 270px; height: 10px; border: 2px solid #888; background: #200; z-index: 25; display: none; pointer-events: none; }
+  #qteBarFill { height: 100%; width: 100%; background: #f33; }
+  #fireGif { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0.02; pointer-events: none; z-index: -1; }
+  @media (pointer: coarse) { #joy { display: block; } #btnE { display: flex; } }
+  @media (pointer: fine) { #joy, #btnE { display: none !important; } }
+  #sensPanel {
+    position: fixed; top: 10px; left: 220px; z-index: 30;
+    background: rgba(0,0,0,0.6); border: 2px solid #888; padding: 6px 10px;
+    color: #fff; font: 14px monospace; display: flex; align-items: center; gap: 8px;
+    pointer-events: auto;
+  }
+  #sensPanel input { width: 120px; }
+  #sensPanel span { min-width: 34px; text-align: right; }
+  @media (pointer: coarse) { #sensPanel { left: auto; right: 10px; top: 200px; } }
+  #downloadDataBtn {
+    position: fixed; top: 10px; right: 10px; z-index: 40;
+    background: rgba(0,0,0,0.7); color: #fff; border: 2px solid #888;
+    padding: 6px 12px; font: 14px monospace; cursor: pointer;
+  }
+  #downloadDataBtn:active { background: rgba(255,255,255,0.2); }
+</style>
 </head>
 <body>
-    <div class="game-wrapper">
-        <div class="game-container" id="gameContainer">
-            <div class="game-over-screen hidden" id="gameOverScreen">
-                <img class="game-over-img" src="screen.png" alt="Game Over">
-            </div>
+<canvas id="game"></canvas>
+<div class="crt-overlay"></div>
+<div class="noise"></div>
+<div id="timer">120</div>
+<div id="rooms">0</div>
+<div id="hp"><div id="hpbar"></div></div>
+<div id="inv"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+<canvas id="map" width="180" height="180"></canvas>
+<div id="eye"></div>
+<div id="see"></div>
+<div id="qte"></div>
+<div id="qteBar"><div id="qteBarFill"></div></div>
+<img id="fireGif" src="Fire.gif" alt="">
+<div id="crosshair"></div>
+<div id="dead"></div>
+<div id="glitch"></div>
+<div id="joy"><div id="joyKnob"></div></div>
+<div id="btnE">E</div>
+<div id="crash">САЙТ НЕ ОТВЕЧАЕТ<br><br>ERR_CONNECTION_REFUSED</div>
+<div id="sensPanel">
+  <label for="sensRange">SENS</label>
+  <input id="sensRange" type="range" min="0.2" max="3" step="0.05" value="1">
+  <span id="sensVal">1.00</span>
+</div>
+<button id="downloadDataBtn">💾 Скачать данные</button>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
-            <div class="loading-screen" id="loadingScreen">
-                <video class="loading-video" id="loadingVideo" src="hype.webm" autoplay loop muted playsinline></video>
-                <div class="loading-progress" id="loadingProgress">0 / 0</div>
-                <div class="loading-bar-wrap">
-                    <div class="loading-bar-fill" id="loadingBarFill"></div>
-                    <img class="loading-zombie" id="loadingZombie" src="kvasake walk.gif" alt="">
-                </div>
-                <div class="loading-file" id="loadingFile">Подготовка…</div>
-            </div>
+const BW_CHANCE = 0.25;
+const BW_MODE = Math.random() < BW_CHANCE;
 
-            <div class="pause-btn" id="pauseBtn" title="Пауза">
-                <img src="пауза.png" alt="Пауза">
-            </div>
-            <div class="zoom-controls">
-                <button class="zoom-btn" id="zoomIn">+</button>
-                <button class="zoom-btn" id="zoomOut">-</button>
-            </div>
+const TEX = {
+  floor: 'metal.jpeg',
+  wall: 'wood.jpeg',
+  ceil: 'metal2.jpeg',
+  door: 'door.jpeg',
+  key: 'key.jpeg',
+  eye: 'eye.jpeg',
+  flashlight: 'Flashlight.jpeg',
+  box: 'box.jpeg',
+  button: 'button.jpeg',
+  crowbar: 'Lom.png',
+  bandage: 'bint.png',
+  paper: 'paper.png',
+  see: 'See.png',
+  lighter: 'Zashigalka.jpeg',
+  newsObj: 'Gazeta.obj',
+  newsTex: 'Texture.jpg',
+  fire: 'Fire.gif',
+  ash: 'pepel.png'
+};
 
-            <div class="splash-screen hidden" id="splashScreen">
-                <img class="splash-logo" src="ддщ.webp" alt="Студия">
-            </div>
+const PAINT_DIR = 'image/';
+const PAINTINGS = ['1.jpeg', '2.jpeg', '3.jpeg'].map(f => PAINT_DIR + f);
 
-            <div class="menu-overlay hidden" id="menuOverlay">
-                <div class="menu-bg"></div>
-                <div class="menu-content">
-                    <img class="start-btn" src="играть.png" alt="Старт" id="startBtn">
-                    <div class="shop-buttons-row">
-                        <img class="shop-btn" src="shop1 button.png" alt="Магазин" id="shopBtn">
-                        <img class="shop-btn" src="э.png" alt="Эчпочмак" id="shop2Btn" style="display: none;">
-                    </div>
-                    <button id="resetProgressBtn" style="background:#d40000;color:#fff;padding:10px;border:2px solid #000;border-radius:6px;font-weight:bold;cursor:pointer;margin-top:20px; display: none;">СБРОСИТЬ ПРОГРЕСС</button>
-                </div>
-            </div>
+const SFX = {
+  nope: 'nope.mp3', open: 'open.mp3', close: 'close.mp3', it: 'it.mp3', void: 'vod.mp3',
+  pickup: 'oen.mp3', button: 'open.mp3', crate: 'close.mp3', see: 'See.mp3'
+};
 
-            <div class="tutorial-overlay" id="tutorialOverlay">
-                <img class="tutorial-zheka" src="10317.gif" alt="Жека">
-                <div class="tutorial-speech" id="tutorialSpeech">
-                    <button class="tutorial-speech-close" id="tutorialSpeechClose">×</button>
-                    <div class="tutorial-speech-text" id="tutorialSpeechText"></div>
-                    <button class="tutorial-speech-next" id="tutorialSpeechNext">Дальше</button>
-                </div>
-            </div>
+const RENDER_SCALE = 0.35;
+const MOUSE_SENS_BASE = 0.0025;
+const TOUCH_SENS_BASE = 0.007;
+let sensMult = 1;
+try {
+  const s = parseFloat(localStorage.getItem('sensMult'));
+  if (!isNaN(s)) sensMult = Math.min(3, Math.max(0.2, s));
+} catch (e) {}
+const MOUSE_SENS = () => MOUSE_SENS_BASE * sensMult;
+const TOUCH_SENS = () => TOUCH_SENS_BASE * sensMult;
+const MUSIC_VOL = 0.9;
 
-            <div class="shop-page" id="shopPage">
-                <div class="shop-page-bg"></div>
-                <div class="shop-page-header">
-                    <button class="shop-page-back" id="shopBackBtn">
-                        <img src="exit.png" alt="Выход">
-                    </button>
-                    <div class="shop-page-coins">
-                        <img src="gifmoney.png" alt="">
-                        <span id="shopCoins">0</span>
-                    </div>
-                </div>
-                <div class="shop-page-body">
-                    <div class="shop-bank" id="shopBank"></div>
-                    <div class="shop-zheka-col">
-                        <div class="shop-speech" id="shopSpeech">
-                            <div class="tutorial-speech-text" id="shopSpeechText"></div>
-                            <button class="tutorial-speech-next" id="shopSpeechNext" style="display: none;">Дальше</button>
-                        </div>
-                        <img class="shop-zheka" id="shopZheka" src="10317.gif" alt="Жека">
-                    </div>
-                </div>
-            </div>
+const START_TIME = 120;
+const TIME_BONUS_MIN = 20, TIME_BONUS_MAX = 120;
+const BUTTON_EVERY_MIN = 5, BUTTON_EVERY_MAX = 10;
 
-            <div class="shop2-page" id="shop2Page">
-                <div class="shop2-page-bg"></div>
-                <div class="shop2-page-header">
-                    <button class="shop2-page-back" id="shop2BackBtn">
-                        <img src="exit.png" alt="Выход">
-                    </button>
-                    <div class="shop2-page-coins">
-                        <img src="gifmoney.png" alt="">
-                        <span id="shop2Coins">0</span>
-                    </div>
-                </div>
-                <div class="shop2-page-body">
-                    <div class="shop2-bank" id="shop2Bank"></div>
-                    <div class="shop2-zheka-col">
-                        <div class="shop2-speech" id="shop2Speech">
-                            <div class="tutorial-speech-text" id="shop2SpeechText"></div>
-                        </div>
-                        <img class="shop2-zheka" id="shop2Echpochmak" src="эчпочмак.gif" alt="Эчпочмак">
-                    </div>
-                </div>
-            </div>
+const LONG_ROOM_CHANCE = 0.25;
+const LONG_ROOM_MIN = 16, LONG_ROOM_MAX = 28;
 
-            <div class="top-bar">
-                <div class="sun-meter">
-                    <div class="sun-orb">
-                        <img src="https://cdn-icons-png.flaticon.com/512/2720/2720081.png" alt="Солнце">
-                    </div>
-                    <div class="sun-count-wrapper">
-                        <span id="sunCount">150</span>
-                    </div>
-                </div>
-                <div class="seed-bank" id="seedBank">
-                </div>
-            </div>
-            <div class="lawn-container">
-                <div class="lawn" id="lawn"></div>
-                <div class="tools-panel" id="toolsPanel"></div>
-            </div>
+const MAZE_EVERY_MIN = 8, MAZE_EVERY_MAX = 12;
+const MAZE_COLS = 6, MAZE_ROWS_MIN = 5, MAZE_ROWS_MAX = 8, MAZE_CELL = 3, MAZE_LOOPS = 5;
 
-            <div class="progress-container" id="progressContainer">
-                <div class="progress-bar" id="progressBar"></div>
-                <img class="progress-head" id="progressHead" src="loil.png" alt="Head">
-            </div>
+const CUBICLE_CHANCE = 0.4;
+const CROWBAR_CHANCE = 0.1;
+const CROWBAR_USES = 1;
+const BANDAGE_HEAL = 30;
 
-            <div class="pause-menu" id="pauseMenu">
-                <div class="pause-menu-bg"></div>
-                <div class="pause-menu-content">
-                    <button class="pause-menu-btn" id="resumeBtn">
-                        <img src="exit.png" alt="Продолжить">
-                    </button>
+const SEE_CHANCE = 0.3;
+const SEE_ATTACK_TIME = 6;
+const SEE_CUE_TIME = 3.5;
+const SEE_DAMAGE = 30;
+const SEE_QTE_COUNT = 3;
+const SEE_QTE_TIME = 4;
+const QTE_KEYS = ['KeyQ', 'KeyF', 'KeyR', 'KeyC', 'KeyZ', 'KeyX', 'KeyV', 'KeyG'];
+const QTE_LABELS = ['Q', 'F', 'R', 'C', 'Z', 'X', 'V', 'G'];
+const NEWS_MAX = 5;
+const NEWS_PLACE_REACH = 3;
 
-                    <div class="pause-menu-item">
-                        <span class="pause-menu-label">МУЗЫКА</span>
-                        <button class="pause-menu-btn" id="musicToggleBtn">
-                            <img id="musicToggleImg" src="дада.png" alt="Музыка">
-                        </button>
-                    </div>
+const DARK_ROOM_CHANCE = 0.3;
+const LIGHTER_USES = 5;
+const LIGHTER_CRATE_CHANCE = 0.5;
+const NEWS_ROOM_CHANCE = 0.45;
+const NEWS_BURN_TIME = 10;
+const FIRE_HEAL = 10;
+const FIRE_HEAL_RADIUS = 2.6;
+const LAMP_INTENSITY = 30;
 
-                    <div class="pause-menu-item">
-                        <span class="pause-menu-label">ЗВУКИ</span>
-                        <button class="pause-menu-btn" id="soundToggleBtn">
-                            <img id="soundToggleImg" src="дада.png" alt="Звуки">
-                        </button>
-                    </div>
+const ROOM_H = 3.5;
+const DOOR_W = 2;
+const DOOR_H = 3;
+const EYE_H = 2;
+const PLAYER_R = 0.35;
+const SPEED = 3.5;
+const ROOMS_AHEAD = 3;
+const KEY_REACH = 2.5;
+const DOOR_REACH = 3;
+const BUTTON_REACH = 2.8;
+const CRATE_REACH = 2.6;
+const EYE_GRACE = 0.5;
+const TILE = 3.5;
 
-                    <button class="pause-menu-btn" id="resetProgressBtnPause" style="margin-top: 10px;">
-                        <img src="сброс.png" alt="Сброс прогресса">
-                    </button>
-                </div>
-            </div>
+const canvas = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+renderer.setPixelRatio(1);
+renderer.setSize(window.innerWidth * RENDER_SCALE, window.innerHeight * RENDER_SCALE, false);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
 
-        </div>
-    </div>
-    <img class="ghost-plant" id="ghostPlant" style="display: none;" alt="">
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050605);
+scene.fog = new THREE.FogExp2(0x050605, 0.09);
 
-    <script src="base.js"></script>
-    <script src="plants.js"></script>
-    <script src="zombies.js"></script>
-    <script src="shekafraza.js"></script>
-    <script src="account.js"></script>
-    <script src="tickets.js"></script>
-    <script src="shop.js"></script>
-    <script src="shop2.js"></script>
-    <script src="tutorial.js"></script>
-    <script src="locations.js"></script>
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 60);
+camera.position.set(0, EYE_H, -1.2);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth * RENDER_SCALE, window.innerHeight * RENDER_SCALE),
+  0.55, 0.4, 0.75
+));
+
+if (BW_MODE) {
+  const grayscalePass = new ShaderPass({
+    uniforms: {
+      tDiffuse: { value: null },
+      amount: { value: 1.0 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float amount;
+      varying vec2 vUv;
+      void main() {
+        vec4 c = texture2D(tDiffuse, vUv);
+        float g = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+        vec3 outColor = mix(c.rgb, vec3(g), amount);
+        outColor = pow(outColor, vec3(0.95));
+        gl_FragColor = vec4(outColor, c.a);
+      }
+    `
+  });
+  composer.addPass(grayscalePass);
+}
+
+const loader = new THREE.TextureLoader();
+function loadTex(url, repeat = true, fallback = null) {
+  const t = loader.load(url, undefined, undefined, () => {
+    if (fallback) { t.image = fallback(); t.needsUpdate = true; }
+  });
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  if (repeat) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; }
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const texFloor = loadTex(TEX.floor);
+const texWall = loadTex(TEX.wall);
+const texCeil = loadTex(TEX.ceil);
+const texDoor = loadTex(TEX.door, false);
+const texKey = loadTex(TEX.key, false);
+const texFlashlight = loadTex(TEX.flashlight, false);
+const texBox = loadTex(TEX.box, false);
+const texButton = loadTex(TEX.button, false);
+const texCrowbar = loadTex(TEX.crowbar, false);
+const texBandage = loadTex(TEX.bandage, false);
+
+function makePaperCanvas() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  g.translate(32, 32); g.rotate(-0.15); g.translate(-32, -32);
+  g.fillStyle = '#d8c9a0'; g.fillRect(10, 6, 44, 52);
+  g.strokeStyle = '#5a4a30'; g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(16, 14); g.lineTo(48, 14); g.lineTo(48, 26); g.lineTo(24, 26); g.lineTo(24, 38);
+  g.lineTo(44, 38); g.lineTo(44, 50); g.lineTo(16, 50);
+  g.stroke();
+  return c;
+}
+const texPaper = loadTex(TEX.paper, false, makePaperCanvas);
+document.getElementById('eye').style.backgroundImage = `url(${TEX.eye})`;
+
+const std = (map, roughness, metalness, color = 0xffffff) =>
+  new THREE.MeshStandardMaterial({ map, roughness, metalness, color });
+
+const MATS = {
+  dark:  { floor: std(texFloor, 0.85, 0.15), wall: std(texWall, 0.9, 0.05), ceil: std(texCeil, 0.85, 0.15) },
+  pitch: { floor: std(texFloor, 0.9, 0.1, 0x777777), wall: std(texWall, 0.95, 0.05, 0x777777), ceil: std(texCeil, 0.9, 0.1, 0x777777) },
+  light: { floor: std(texFloor, 0.7, 0.05, 0xbfbfbf), wall: std(texWall, 0.75, 0.05, 0xbfbfbf), ceil: std(texCeil, 0.7, 0.05, 0xbfbfbf) }
+};
+const matDoor = std(texDoor, 0.7, 0.2);
+const matDoorLocked = std(texDoor, 0.7, 0.2, 0x555555);
+const matFakeDoor = std(texDoor, 0.6, 0.1, 0x7a5a5a);
+const matKey = new THREE.SpriteMaterial({ map: texKey, transparent: true });
+const matCrowbar = new THREE.SpriteMaterial({ map: texCrowbar, transparent: true });
+const matBandage = new THREE.SpriteMaterial({ map: texBandage, transparent: true });
+const matPaper = new THREE.SpriteMaterial({ map: texPaper, transparent: true });
+
+function canvasOf(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  return c;
+}
+const makeSeeCanvas = () => canvasOf(128, 128, (g, w, h) => {
+  g.strokeStyle = '#111'; g.lineWidth = 7; g.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(a) * 58, 64 + Math.sin(a) * 58); g.stroke();
+  }
+  g.fillStyle = '#1a1a1a'; g.beginPath(); g.ellipse(64, 64, 26, 32, 0, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(54, 56, 6, 9, 0, 0, 7); g.ellipse(74, 56, 6, 9, 0, 0, 7); g.fill();
+});
+const makeLighterCanvas = () => canvasOf(64, 64, (g) => {
+  g.fillStyle = '#b8b8c0'; g.fillRect(22, 24, 20, 32);
+  g.fillStyle = '#7a7a82'; g.fillRect(22, 24, 20, 6);
+  g.fillStyle = '#ff9a1a'; g.beginPath(); g.ellipse(32, 14, 6, 10, 0, 0, 7); g.fill();
+});
+const makeAshCanvas = () => canvasOf(128, 128, (g) => {
+  for (let i = 0; i < 40; i++) {
+    const x = 64 + (Math.random() - 0.5) * 80, y = 64 + (Math.random() - 0.5) * 80, r = 6 + Math.random() * 14;
+    const v = 30 + Math.random() * 40;
+    g.fillStyle = `rgba(${v},${v},${v},0.8)`;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+});
+const texLighter = loadTex(TEX.lighter, false, makeLighterCanvas);
+const texNews = loadTex(TEX.newsTex, true);
+const texAsh = loadTex(TEX.ash, false, makeAshCanvas);
+document.getElementById('see').style.backgroundImage = `url(${TEX.see})`;
+
+let seeAspect = 1;
+const seePlanes = [];
+function applySeeScale(p) {
+  const h = 2.2; let w = h * seeAspect;
+  if (w > 3) w = 3;
+  p.scale.set(w, h, 1);
+}
+const texSee = loader.load(TEX.see, t => {
+  seeAspect = t.image.width / t.image.height;
+  seePlanes.forEach(applySeeScale);
+}, undefined, () => { texSee.image = makeSeeCanvas(); texSee.needsUpdate = true; });
+texSee.colorSpace = THREE.SRGBColorSpace;
+
+const matLighter = new THREE.SpriteMaterial({ map: texLighter, transparent: true });
+const matNews = new THREE.MeshStandardMaterial({ map: texNews, roughness: 0.9, side: THREE.DoubleSide });
+const matAsh = new THREE.MeshStandardMaterial({ map: texAsh, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+const matSee = new THREE.MeshBasicMaterial({ map: texSee, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+
+const fireCanvas = document.createElement('canvas');
+fireCanvas.width = 128; fireCanvas.height = 160;
+const fireCtx = fireCanvas.getContext('2d');
+const texFire = new THREE.CanvasTexture(fireCanvas);
+texFire.colorSpace = THREE.SRGBColorSpace;
+const fireImg = document.getElementById('fireGif');
+const matFire = new THREE.SpriteMaterial({ map: texFire, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+function drawFire(t) {
+  const g = fireCtx, w = fireCanvas.width, h = fireCanvas.height;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, w, h);
+  if (fireImg.complete && fireImg.naturalWidth > 0) {
+    g.drawImage(fireImg, 0, 0, w, h);
+    if (BW_MODE) {
+      g.globalCompositeOperation = 'saturation';
+      g.fillStyle = '#808080';
+      g.fillRect(0, 0, w, h);
+    }
+  } else {
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) {
+      const x = 64 + Math.sin(t * 7 + i * 2) * 14, y = 140 - i * 20 - Math.random() * 6, r = 40 - i * 4;
+      const gr = g.createRadialGradient(x, y, 2, x, y, r);
+      gr.addColorStop(0, 'rgba(255,210,90,0.9)'); gr.addColorStop(0.5, 'rgba(255,90,10,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+  }
+  texFire.needsUpdate = true;
+}
+
+let newsProto = null;
+const newsWaiters = [];
+function onNewsModel(cb) { if (newsProto) cb(newsProto); else newsWaiters.push(cb); }
+function setNewsProto(obj) { newsProto = obj; newsWaiters.splice(0).forEach(cb => cb(obj)); }
+function makeFallbackNews() {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.02, 0.6), matNews);
+  m.position.y = 0.01; g.add(m);
+  return g;
+}
+function normalizeNews(obj) {
+  obj.traverse(m => { if (m.isMesh) { m.material = matNews; m.receiveShadow = true; } });
+  const holder = new THREE.Group();
+  holder.add(obj);
+  const size = new THREE.Vector3();
+  new THREE.Box3().setFromObject(obj).getSize(size);
+  if (size.z <= size.x && size.z <= size.y) holder.rotation.x = -Math.PI / 2;
+  else if (size.x <= size.y && size.x <= size.z) holder.rotation.z = Math.PI / 2;
+  holder.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(holder);
+  const sz = new THREE.Vector3(), c = new THREE.Vector3();
+  b.getSize(sz); b.getCenter(c);
+  holder.position.set(-c.x, -b.min.y, -c.z);
+  const outer = new THREE.Group();
+  outer.add(holder);
+  outer.scale.setScalar(0.9 / Math.max(sz.x, sz.z, 0.0001));
+  return outer;
+}
+new OBJLoader().load(TEX.newsObj, obj => {
+  try { setNewsProto(normalizeNews(obj)); } catch (e) { setNewsProto(makeFallbackNews()); }
+}, undefined, () => setNewsProto(makeFallbackNews()));
+const matCrate = std(texBox, 0.85, 0.05);
+const matFrame = new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.9 });
+const matPaintWait = new THREE.MeshStandardMaterial({ color: 0x111111 });
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const unitPlane = new THREE.PlaneGeometry(1, 1);
+const crateGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+
+const ITEM_DEFS = {
+  key:     { mat: matKey,     size: 0.6,  y: 1.0 },
+  crowbar: { mat: matCrowbar, size: 0.9,  y: 0.5 },
+  paper:   { mat: matPaper,   size: 0.6,  y: 0.5 },
+  bandage: { mat: matBandage, size: 0.55, y: 0.5 },
+  lighter: { mat: matLighter, size: 0.5,  y: 0.45 }
+};
+
+const doorGeo = new THREE.BoxGeometry(DOOR_W, DOOR_H, 0.08);
+doorGeo.translate(DOOR_W / 2, 0, 0);
+const fakeDoorGeo = new THREE.PlaneGeometry(2.3, 3.2);
+
+const flashlight = new THREE.SpotLight(0xfff5e0, 22, 22, Math.PI / 5, 0.45, 1.1);
+flashlight.position.set(0.2, -0.15, 0);
+flashlight.target.position.set(0, 0, -1);
+flashlight.castShadow = true;
+flashlight.shadow.mapSize.set(512, 512);
+flashlight.shadow.camera.near = 0.1;
+flashlight.shadow.camera.far = 25;
+flashlight.shadow.bias = -0.001;
+camera.add(flashlight);
+camera.add(flashlight.target);
+
+const flashBody = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.04, 0.05, 0.25, 8),
+  new THREE.MeshStandardMaterial({ map: texFlashlight, roughness: 0.5, metalness: 0.6 })
+);
+flashBody.rotation.x = Math.PI / 2;
+flashBody.position.set(0.3, -0.25, -0.4);
+camera.add(flashBody);
+
+const ambient = new THREE.AmbientLight(0x151515, 1.2);
+scene.add(ambient);
+const hemi = new THREE.HemisphereLight(0x223344, 0x080604, 0.4);
+scene.add(hemi);
+
+const fireLights = [0, 1].map(() => {
+  const l = new THREE.PointLight(0xff7a22, 0, 8, 1.6);
+  scene.add(l);
+  return l;
+});
+
+const matHand = new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false });
+const handSprite = new THREE.Sprite(matHand);
+handSprite.position.set(0.36, -0.3, -0.75);
+handSprite.scale.set(0.38, 0.38, 1);
+handSprite.renderOrder = 999;
+handSprite.visible = false;
+camera.add(handSprite);
+function updateHeld() {
+  const maps = { key: texKey, crowbar: texCrowbar, lighter: texLighter, newspaper: texNews };
+  const map = maps[inventory[selected]];
+  if (map) { matHand.map = map; matHand.needsUpdate = true; }
+  handSprite.visible = !!map;
+  const fl = inventory[selected] === 'flashlight';
+  flashBody.visible = fl;
+  flashlight.intensity = fl ? 22 : 0;
+}
+
+const lampPool = [];
+for (let i = 0; i < ROOMS_AHEAD + 2; i++) {
+  const l = new THREE.PointLight(0xffd79a, 0, 10, 1.5);
+  scene.add(l);
+  lampPool.push(l);
+}
+
+function createNoiseTexture(baseHex, noiseAmount = 40) {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  const base = new THREE.Color(baseHex);
+  const img = ctx.createImageData(size, size);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * noiseAmount;
+    img.data[i] = Math.min(255, Math.max(0, base.r * 255 + n));
+    img.data[i + 1] = Math.min(255, Math.max(0, base.g * 255 + n));
+    img.data[i + 2] = Math.min(255, Math.max(0, base.b * 255 + n));
+    img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  return tex;
+}
+function makeGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,230,170,0.9)');
+  gr.addColorStop(0.25, 'rgba(255,200,120,0.35)');
+  gr.addColorStop(1, 'rgba(255,170,80,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const glowMat = new THREE.SpriteMaterial({ map: makeGlowTexture(), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+const buttonGlowMat = new THREE.SpriteMaterial({ map: glowMat.map, color: 0x66ff99, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
+const matBrass = new THREE.MeshStandardMaterial({ color: 0x9a7430, metalness: 0.85, roughness: 0.35 });
+const matCandle = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.8 });
+const matCrystal = new THREE.MeshStandardMaterial({ color: 0xdde8ff, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.8 });
+const matFlameOn = new THREE.MeshBasicMaterial({ color: 0xffe0a0 });
+const matFlameOff = new THREE.MeshBasicMaterial({ color: 0x1a1710 });
+const chChain = new THREE.CylinderGeometry(0.015, 0.015, 0.6, 6);
+const chPlate = new THREE.CylinderGeometry(0.18, 0.18, 0.05, 12);
+const chHub = new THREE.SphereGeometry(0.09, 10, 8);
+const chRing = new THREE.TorusGeometry(0.5, 0.03, 8, 24);
+const chSpoke = new THREE.BoxGeometry(0.5, 0.02, 0.02);
+const chCandle = new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8);
+const chFlame = new THREE.SphereGeometry(0.045, 8, 6);
+const chCrystal = new THREE.OctahedronGeometry(0.05);
+function makeChandelier(lit) {
+  const g = new THREE.Group();
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  add(chPlate, matBrass, 0, -0.02, 0);
+  add(chChain, matBrass, 0, -0.3, 0);
+  add(chHub, matBrass, 0, -0.68, 0);
+  const ring = add(chRing, matBrass, 0, -0.85, 0);
+  ring.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a);
+    const sp = add(chSpoke, matBrass, cx * 0.25, -0.77, cz * 0.25);
+    sp.rotation.y = -a; sp.rotation.z = -0.3;
+    add(chCandle, matCandle, cx * 0.5, -0.76, cz * 0.5);
+    add(chFlame, lit ? matFlameOn : matFlameOff, cx * 0.5, -0.64, cz * 0.5);
+    add(chCrystal, matCrystal, cx * 0.5, -0.97, cz * 0.5);
+  }
+  if (lit) {
+    const glow = new THREE.Sprite(glowMat);
+    glow.scale.set(3.4, 3.4, 1);
+    glow.position.y = -0.85;
+    g.add(glow);
+  }
+  return g;
+}
+
+function playSound(src, loop = false, volume = 1) {
+  const a = new Audio(src);
+  a.loop = loop; a.volume = volume; a.play().catch(() => {});
+  return a;
+}
+let seeFileOk = true;
+const seeProbe = new Audio(SFX.see);
+seeProbe.addEventListener('error', () => { seeFileOk = false; });
+let audioCtx = null;
+function synthSee(vol) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime, dur = 1.4;
+    const o = audioCtx.createOscillator(), lfo = audioCtx.createOscillator();
+    const g = audioCtx.createGain(), lg = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(70 + Math.random() * 30, t);
+    o.frequency.exponentialRampToValueAtTime(38, t + dur);
+    lfo.frequency.value = 18 + Math.random() * 10;
+    lg.gain.value = 0.25;
+    lfo.connect(lg); lg.connect(g.gain);
+    f.type = 'lowpass'; f.frequency.value = 380;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol * 0.5, t + 0.25);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(f); f.connect(g); g.connect(audioCtx.destination);
+    o.start(t); lfo.start(t); o.stop(t + dur); lfo.stop(t + dur);
+  } catch (e) {}
+}
+function seeSound(vol) {
+  if (seeFileOk) playSound(SFX.see, false, vol); else synthSee(vol);
+}
+let bgMusic = null;
+let lobbyMusic = null;
+
+function startLobbyMusic() {
+  if (!lobbyMusic) {
+    lobbyMusic = new Audio('lobby.mp3');
+    lobbyMusic.loop = true;
+    lobbyMusic.volume = 0.6;
+  }
+  lobbyMusic.play().catch(() => {});
+}
+function stopLobbyMusic() {
+  if (lobbyMusic) { lobbyMusic.pause(); lobbyMusic.currentTime = 0; }
+}
+function startMusic() {
+  if (!bgMusic) bgMusic = playSound(SFX.void, true, MUSIC_VOL);
+  else if (bgMusic.paused && !gameOver) bgMusic.play().catch(() => {});
+}
+
+const rooms = [];
+let currentRoomIndex = 0;
+let roomsPassed = 0;
+let timeLeft = START_TIME;
+let crowbarUses = 0;
+let lighterUses = 0;
+let newsCount = 0;
+let selected = 0;
+let qteActive = false, qteSeq = [], qteStep = 0, qteTime = 0, qteRoom = null;
+let seeCue = false;
+const _tmpV = new THREE.Vector3();
+let mapMaze = null;
+let roomCounter = 0;
+const randInt = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+let nextMazeId = randInt(MAZE_EVERY_MIN, MAZE_EVERY_MAX);
+let nextButtonId = randInt(BUTTON_EVERY_MIN, BUTTON_EVERY_MAX);
+const INV_SLOTS = 6;
+let hp = 100;
+let inventory = ['flashlight'];
+let started = false;
+let gameOver = false;
+let redMode = false;
+let crashed = false;
+let eyeActive = false;
+let eyeTimer = 0;
+let eyeCooldown = 15 + Math.random() * 10;
+
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function tiledPlane(w, h, u0 = 0, v0 = 0) {
+  const geo = new THREE.PlaneGeometry(w, h);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, (u0 + uv.getX(i) * w) / TILE, (v0 + uv.getY(i) * h) / TILE);
+  }
+  return geo;
+}
+
+function addSurface(room, mat, w, h, x, y, z, rx = 0, ry = 0, u0 = 0, v0 = 0) {
+  const geo = tiledPlane(w, h, u0, v0);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, 0);
+  m.receiveShadow = true;
+  room.group.add(m);
+  room.geometries.push(geo);
+}
+
+function addDoorWall(room, mat, doorX, z, ry) {
+  const half = room.width / 2;
+  const piece = (x1, x2, y1, y2) => {
+    if (x2 - x1 < 0.01) return;
+    addSurface(room, mat, x2 - x1, y2 - y1, (x1 + x2) / 2, (y1 + y2) / 2, z, 0, ry,
+      ry === 0 ? x1 + half : half - x2, y1);
+  };
+  piece(-half, doorX - DOOR_W / 2, 0, ROOM_H);
+  piece(doorX + DOOR_W / 2, half, 0, ROOM_H);
+  piece(doorX - DOOR_W / 2, doorX + DOOR_W / 2, DOOR_H, ROOM_H);
+}
+
+function tiledBox(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.attributes.uv;
+  const sc = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) {
+    const k = f * 4 + i;
+    uv.setXY(k, uv.getX(k) * sc[f][0] / TILE, uv.getY(k) * sc[f][1] / TILE);
+  }
+  return g;
+}
+
+function addWallBox(room, mat, x1, x2, z1, z2, y1, y2, solid = true) {
+  const geo = tiledBox(x2 - x1, y2 - y1, z2 - z1);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  m.castShadow = true; m.receiveShadow = true;
+  room.group.add(m);
+  room.geometries.push(geo);
+  if (solid) room.colliders.push({ x1, x2, z1, z2 });
+}
+
+const distToBox = (x, z, c) => Math.hypot(Math.max(c.x1 - x, 0, x - c.x2), Math.max(c.z1 - z, 0, z - c.z2));
+
+function freePoint(room, margin = 0.9) {
+  const half = room.width / 2;
+  for (let i = 0; i < 40; i++) {
+    const x = rand(-half + 1, half - 1);
+    const z = rand(room.zBack + 1.3, room.zFront - 2.2);
+    if (room.colliders.every(c => distToBox(x, z, c) > margin) &&
+        room.noSpawn.every(c => distToBox(x, z, c) > margin)) return { x, z };
+  }
+  return { x: 0, z: (room.zFront + room.zBack) / 2 };
+}
+
+function sideFree(room, side, z, r) {
+  return room.occupied.every(o => o.side !== side || Math.abs(o.z - z) > o.r + r);
+}
+
+function addItem(room, type, x, z) {
+  const def = ITEM_DEFS[type];
+  const sprite = new THREE.Sprite(def.mat);
+  sprite.scale.set(def.size, def.size, 1);
+  sprite.position.set(x, def.y, z);
+  room.group.add(sprite);
+  const item = { type, sprite, baseY: def.y };
+  room.items.push(item);
+  return item;
+}
+
+function makeFakeDoor(room) {
+  const mesh = new THREE.Mesh(fakeDoorGeo, matFakeDoor);
+  mesh.castShadow = true;
+  const half = room.width / 2;
+  const leftGap = room.doorX - DOOR_W / 2 + half;
+  const rightGap = half - room.doorX - DOOR_W / 2;
+  const gap = Math.max(leftGap, rightGap);
+  let x, z, ry, side;
+  if (gap >= 3) {
+    side = 0;
+    x = leftGap > rightGap ? -half + leftGap / 2 : half - rightGap / 2;
+    z = room.zBack + 0.12;
+    ry = rand(-0.05, 0.05);
+  } else {
+    side = Math.random() < 0.5 ? -1 : 1;
+    let ok = false;
+    for (let i = 0; i < 10 && !ok; i++) {
+      z = rand(room.zBack + 1.7, room.zFront - 1.7);
+      ok = sideFree(room, side, z, 1.3);
+      if (!ok) side = -side;
+      if (!ok && sideFree(room, side, z, 1.3)) ok = true;
+    }
+    if (!ok) return null;
+    room.occupied.push({ side, z, r: 1.3 });
+    x = side * (half - 0.12);
+    ry = -side * Math.PI / 2 + rand(-0.05, 0.05);
+  }
+  mesh.position.set(x, 1.62, z);
+  mesh.rotation.set(0, ry, rand(-0.075, 0.075));
+  room.group.add(mesh);
+  return { x, z, side, used: false };
+}
+
+const paintCache = new Map();
+function getPainting(url, cb) {
+  let e = paintCache.get(url);
+  if (!e) {
+    e = { status: 'loading', aspect: 1, mat: null, waiters: [] };
+    paintCache.set(url, e);
+    const flush = () => { e.waiters.forEach(w => w(e.status === 'ok' ? e : null)); e.waiters = []; };
+    loader.load(url, t => {
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter;
+      e.aspect = t.image.width / t.image.height;
+      e.mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, emissive: 0x222222, emissiveMap: t });
+      e.status = 'ok'; flush();
+    }, undefined, () => { e.status = 'fail'; flush(); });
+  }
+  if (e.status === 'loading') e.waiters.push(cb);
+  else cb(e.status === 'ok' ? e : null);
+}
+
+const PAINT_H = 1.3, PAINT_MAX_W = 2.0, PAINT_Y = 1.8;
+function addPainting(room, url, side, z) {
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(unitBox, matFrame);
+  const pic = new THREE.Mesh(unitPlane, matPaintWait);
+  g.add(frame, pic);
+  g.visible = false;
+  g.position.set(side * (room.width / 2 - 0.03), PAINT_Y, z);
+  g.rotation.y = -side * Math.PI / 2;
+  room.group.add(g);
+  getPainting(url, e => {
+    if (!e) { room.group.remove(g); return; }
+    let h = PAINT_H, w = h * e.aspect;
+    if (w > PAINT_MAX_W) { w = PAINT_MAX_W; h = w / e.aspect; }
+    pic.material = e.mat;
+    pic.scale.set(w, h, 1);
+    pic.position.z = 0.035;
+    frame.scale.set(w + 0.14, h + 0.14, 0.06);
+    g.visible = true;
+  });
+}
+
+function addPaintings(room) {
+  if (!PAINTINGS.length) return;
+  const count = randInt(0, 3) + (room.depth > 16 ? 2 : 0);
+  for (let i = 0; i < count; i++) {
+    for (let t = 0; t < 8; t++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const z = rand(room.zBack + 1.3, room.zFront - 1.3);
+      if (!sideFree(room, side, z, 1.2)) continue;
+      room.occupied.push({ side, z, r: 1.2 });
+      addPainting(room, PAINTINGS[randInt(0, PAINTINGS.length - 1)], side, z);
+      break;
+    }
+  }
+}
+
+function addButton(room) {
+  for (let t = 0; t < 12; t++) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const z = rand(room.zBack + 1.3, room.zFront - 1.3);
+    if (!sideFree(room, side, z, 0.8)) continue;
+    room.occupied.push({ side, z, r: 0.8 });
+    const g = new THREE.Group();
+    const back = new THREE.Mesh(unitBox, matFrame);
+    back.scale.set(1.25, 1.25, 0.06);
+    const mat = new THREE.MeshStandardMaterial({ map: texButton, roughness: 0.6, emissive: 0xaaaaaa, emissiveMap: texButton });
+    const face = new THREE.Mesh(unitPlane, mat);
+    face.scale.set(1.05, 1.05, 1);
+    face.position.z = 0.035;
+    const glow = new THREE.Sprite(buttonGlowMat);
+    glow.scale.set(2.6, 2.6, 1);
+    glow.position.z = 0.25;
+    g.add(back, face, glow);
+    const x = side * (room.width / 2 - 0.03);
+    g.position.set(x, 1.4, z);
+    g.rotation.y = -side * Math.PI / 2;
+    room.group.add(g);
+    room.button = { x, z, mat, pressed: false, glow, g };
+    return;
+  }
+}
+
+function addCubicle(room, mats) {
+  const cs = 3.2, t = 0.12, ch = 2.6, gap = 1.4;
+  const half = room.width / 2;
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const cz = rand(room.zBack + 2.2 + cs / 2, room.zFront - 2.2 - cs / 2);
+  if (!sideFree(room, side, cz, cs / 2 + 0.3)) return;
+  room.occupied.push({ side, z: cz, r: cs / 2 + 0.3 });
+  const xWall = side * half, xIn = side * (half - cs);
+  const xMin = Math.min(xWall, xIn), xMax = Math.max(xWall, xIn);
+  const zA = cz - cs / 2, zB = cz + cs / 2;
+  const wm = mats.wall;
+  addWallBox(room, wm, xMin, xMax, zA, zA + t, 0, ch);
+  addWallBox(room, wm, xMin, xMax, zB - t, zB, 0, ch);
+  const ix1 = side > 0 ? xIn : xIn - t, ix2 = ix1 + t;
+  addWallBox(room, wm, ix1, ix2, zA, cz - gap / 2, 0, ch);
+  addWallBox(room, wm, ix1, ix2, cz + gap / 2, zB, 0, ch);
+  addWallBox(room, wm, xMin, xMax, zA, zB, ch, ch + 0.1, false);
+  room.noSpawn.push({ x1: xMin, x2: xMax, z1: zA, z2: zB });
+
+  const cx = side * (half - 0.9), cz2 = cz + rand(-0.5, 0.5);
+  const mesh = new THREE.Mesh(crateGeo, matCrate);
+  mesh.position.set(cx, 0.45, cz2);
+  mesh.rotation.y = rand(-0.3, 0.3);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  room.group.add(mesh);
+  const collider = { x1: cx - 0.45, x2: cx + 0.45, z1: cz2 - 0.45, z2: cz2 + 0.45 };
+  room.colliders.push(collider);
+  room.crate = { x: cx, z: cz2, mesh, collider, loot: Math.random() < LIGHTER_CRATE_CHANCE ? 'lighter' : 'bandage' };
+}
+
+function buildMaze(room, mats, entryDoorX) {
+  const cols = MAZE_COLS, cell = MAZE_CELL;
+  const rows = Math.round(room.depth / cell);
+  const half = room.width / 2, zF = room.zFront, T = 0.2;
+  const wallsH = Array.from({ length: rows + 1 }, () => Array(cols).fill(true));
+  const wallsV = Array.from({ length: rows }, () => Array(cols + 1).fill(true));
+  const seen = Array.from({ length: rows }, () => Array(cols).fill(false));
+
+  const colOf = x => Math.round((x + half) / cell - 0.5);
+  const entryCol = colOf(entryDoorX), exitCol = colOf(room.doorX);
+
+  const stack = [[0, entryCol]];
+  seen[0][entryCol] = true;
+  while (stack.length) {
+    const [r, c] = stack[stack.length - 1];
+    const n = [];
+    if (r > 0 && !seen[r - 1][c]) n.push([r - 1, c]);
+    if (r < rows - 1 && !seen[r + 1][c]) n.push([r + 1, c]);
+    if (c > 0 && !seen[r][c - 1]) n.push([r, c - 1]);
+    if (c < cols - 1 && !seen[r][c + 1]) n.push([r, c + 1]);
+    if (!n.length) { stack.pop(); continue; }
+    const [nr, nc] = n[randInt(0, n.length - 1)];
+    if (nr !== r) wallsH[Math.max(r, nr)][c] = false;
+    else wallsV[r][Math.max(c, nc)] = false;
+    seen[nr][nc] = true;
+    stack.push([nr, nc]);
+  }
+  for (let i = 0; i < MAZE_LOOPS; i++) {
+    if (Math.random() < 0.5) wallsH[randInt(1, rows - 1)][randInt(0, cols - 1)] = false;
+    else wallsV[randInt(0, rows - 1)][randInt(1, cols - 1)] = false;
+  }
+
+  const wm = mats.wall;
+  for (let r = 1; r < rows; r++) {
+    let c = 0;
+    while (c < cols) {
+      if (!wallsH[r][c]) { c++; continue; }
+      const st = c;
+      while (c < cols && wallsH[r][c]) c++;
+      const z = zF - r * cell;
+      addWallBox(room, wm, -half + st * cell - T / 2, -half + c * cell + T / 2, z - T / 2, z + T / 2, 0, ROOM_H);
+    }
+  }
+  for (let c = 1; c < cols; c++) {
+    let r = 0;
+    while (r < rows) {
+      if (!wallsV[r][c]) { r++; continue; }
+      const st = r;
+      while (r < rows && wallsV[r][c]) r++;
+      const x = -half + c * cell;
+      addWallBox(room, wm, x - T / 2, x + T / 2, zF - r * cell - T / 2, zF - st * cell + T / 2, 0, ROOM_H);
+    }
+  }
+  room.maze = { cols, rows, cell, W: room.width, D: room.depth, zFront: zF, wallsH, wallsV, entryCol, exitCol };
+}
+
+function addSmallRooms(room, mats) {
+  const half = room.width / 2, t = 0.14, ch = 2.6, g = 0.75;
+  const placed = [];
+  const want = randInt(2, 3);
+  for (let n = 0; n < 60 && placed.length < want; n++) {
+    const s = rand(3.6, 4.6);
+    const cx = rand(-half + 2.4 + s / 2, half - 2.4 - s / 2);
+    const cz = rand(room.zBack + 3.2 + s / 2, room.zFront - 3.2 - s / 2);
+    if (placed.some(p => Math.abs(p.x - cx) < (p.s + s) / 2 + 1.8 && Math.abs(p.z - cz) < (p.s + s) / 2 + 1.8)) continue;
+    placed.push({ x: cx, z: cz, s });
+    const x1 = cx - s / 2, x2 = cx + s / 2, z1 = cz - s / 2, z2 = cz + s / 2;
+    const dir = randInt(0, 3);
+    const box = (a1, a2, b1, b2) => addWallBox(room, mats.wall, a1, a2, b1, b2, 0, ch);
+    if (dir === 0) { box(x1, cx - g, z2 - t, z2); box(cx + g, x2, z2 - t, z2); } else box(x1, x2, z2 - t, z2);
+    if (dir === 1) { box(x1, cx - g, z1, z1 + t); box(cx + g, x2, z1, z1 + t); } else box(x1, x2, z1, z1 + t);
+    if (dir === 2) { box(x1, x1 + t, z1, cz - g); box(x1, x1 + t, cz + g, z2); } else box(x1, x1 + t, z1, z2);
+    if (dir === 3) { box(x2 - t, x2, z1, cz - g); box(x2 - t, x2, cz + g, z2); } else box(x2 - t, x2, z1, z2);
+    addWallBox(room, mats.wall, x1, x2, z1, z2, ch, ch + 0.1, false);
+    room.noSpawn.push({ x1, x2, z1, z2 });
+    room.smalls.push({ x: cx + rand(-0.6, 0.6), z: cz + rand(-0.6, 0.6) });
+  }
+}
+
+function addSee(room) {
+  const p = freePoint(room, 1.5);
+  const col = { x1: p.x - 0.9, x2: p.x + 0.9, z1: p.z - 0.9, z2: p.z + 0.9 };
+  room.colliders.push(col);
+  const g = new THREE.Group();
+  g.position.set(p.x, ROOM_H - 0.03, p.z);
+  g.rotation.y = rand(0, Math.PI * 2);
+  const plane = new THREE.Mesh(unitPlane, matSee);
+  plane.rotation.x = Math.PI / 2;
+  applySeeScale(plane);
+  g.add(plane);
+  room.group.add(g);
+  seePlanes.push(plane);
+  room.see = { x: p.x, z: p.z, group: g, plane, col, unseen: 0, sndT: rand(1, 3) };
+}
+
+function addNewspaper(room, x, z) {
+  const holder = new THREE.Group();
+  holder.position.set(x, 0.01, z);
+  holder.rotation.y = rand(0, Math.PI * 2);
+  room.group.add(holder);
+  const n = { x, z, holder, state: 'idle', t: 0, model: null, fire: null, room };
+  room.news.push(n);
+  onNewsModel(proto => {
+    if (n.state === 'ash') return;
+    n.model = proto.clone(true);
+    holder.add(n.model);
+  });
+  return n;
+}
+
+function igniteNews(n) {
+  n.state = 'burning';
+  n.t = NEWS_BURN_TIME;
+  const f = new THREE.Sprite(matFire);
+  f.center.set(0.5, 0.05);
+  f.scale.set(1.1, 1.5, 1);
+  f.position.y = 0.05;
+  n.holder.add(f);
+  n.fire = f;
+}
+
+function burnOut(n) {
+  n.state = 'ash';
+  if (n.fire) { n.holder.remove(n.fire); n.fire = null; }
+  if (n.model) { n.holder.remove(n.model); n.model = null; }
+  const a = new THREE.Mesh(unitPlane, matAsh);
+  a.rotation.x = -Math.PI / 2;
+  a.scale.set(0.8, 0.8, 1);
+  a.position.y = 0.01;
+  n.holder.add(a);
+}
+
+function makeRoom(zFront, entryDoorX, opts) {
+  const isMaze = !!opts.maze;
+  const big = !isMaze && !!opts.locked;
+  const width = isMaze ? MAZE_COLS * MAZE_CELL : big ? rand(15, 20) : rand(6, 12);
+  const depth = isMaze ? randInt(MAZE_ROWS_MIN, MAZE_ROWS_MAX) * MAZE_CELL
+    : big ? rand(18, 28)
+    : (Math.random() < LONG_ROOM_CHANCE ? rand(LONG_ROOM_MIN, LONG_ROOM_MAX) : rand(6, 12));
+  const zBack = zFront - depth;
+  const zMid = (zFront + zBack) / 2;
+  const mats = opts.light ? MATS.light : opts.dark ? MATS.pitch : MATS.dark;
+
+  const room = {
+    group: new THREE.Group(), geometries: [],
+    width, depth, zFront, zBack, light: opts.light, dark: !!opts.dark, big, smalls: [], news: [], see: null,
+    doorX: isMaze ? (Math.random() < 0.5 ? -1 : 1) * MAZE_CELL / 2 : (opts.doorX ?? rand(-1.5, 1.5)),
+    locked: opts.locked, doorOpen: false, doorAngle: 0, bumped: false,
+    items: [], fake: null, crate: null, button: null, maze: null,
+    colliders: [], noSpawn: [], occupied: []
+  };
+
+  addSurface(room, mats.floor, width, depth, 0, 0, zMid, -Math.PI / 2);
+  addSurface(room, mats.ceil, width, depth, 0, ROOM_H, zMid, Math.PI / 2);
+  addSurface(room, mats.wall, depth, ROOM_H, -width / 2, ROOM_H / 2, zMid, 0, Math.PI / 2);
+  addSurface(room, mats.wall, depth, ROOM_H, width / 2, ROOM_H / 2, zMid, 0, -Math.PI / 2);
+
+  if (entryDoorX === null) addSurface(room, mats.wall, width, ROOM_H, 0, ROOM_H / 2, zFront, 0, Math.PI);
+  else addDoorWall(room, mats.wall, entryDoorX, zFront, Math.PI);
+
+  addDoorWall(room, mats.wall, room.doorX, zBack, 0);
+
+  room.doorPivot = new THREE.Group();
+  room.doorPivot.position.set(room.doorX - DOOR_W / 2, DOOR_H / 2, zBack);
+  room.doorMesh = new THREE.Mesh(doorGeo, room.locked ? matDoorLocked : matDoor);
+  room.doorMesh.castShadow = true;
+  room.doorMesh.receiveShadow = true;
+  room.doorPivot.add(room.doorMesh);
+  room.group.add(room.doorPivot);
+
+  if (isMaze) {
+    buildMaze(room, mats, entryDoorX);
+  } else {
+    if (big) addSmallRooms(room, mats);
+    else if (width >= 8 && depth >= 8 && Math.random() < CUBICLE_CHANCE) addCubicle(room, mats);
+    if (opts.button) addButton(room);
+    if (opts.fakeDoor) room.fake = makeFakeDoor(room);
+    addPaintings(room);
+
+    if (room.locked) { const p = room.smalls.length ? room.smalls[randInt(0, room.smalls.length - 1)] : freePoint(room); addItem(room, 'key', p.x, p.z); }
+    if (opts.paper) { const p = freePoint(room); addItem(room, 'paper', p.x, p.z); }
+    if (Math.random() < CROWBAR_CHANCE) { const p = freePoint(room); addItem(room, 'crowbar', p.x, p.z); }
+    if (Math.random() < NEWS_ROOM_CHANCE) for (let i = randInt(1, 3); i > 0; i--) { const p = freePoint(room); addNewspaper(room, p.x, p.z); }
+    if (!big && (opts.id || 0) > 1 && Math.random() < SEE_CHANCE) addSee(room);
+  }
+
+  if (opts.dark || isMaze) {
+    room.bulb = room.cone = new THREE.Object3D();
+  } else {
+    room.bulb = room.cone = makeChandelier(!!opts.light);
+    room.bulb.position.set(0, ROOM_H, zMid);
+    room.group.add(room.bulb);
+  }
+
+  scene.add(room.group);
+  return room;
+}
+
+function spawnNext() {
+  const last = rooms[rooms.length - 1];
+  const id = ++roomCounter;
+  const lightRoll = Math.random() < 0.4;
+  const opts = {
+    id,
+    locked: Math.random() < 0.3,
+    fakeDoor: Math.random() < 0.3,
+    light: lightRoll,
+    dark: !lightRoll && Math.random() < DARK_ROOM_CHANCE
+  };
+  if (id === nextMazeId - 1) {
+    opts.paper = true; opts.dark = false;
+    opts.doorX = (Math.random() < 0.5 ? -1 : 1) * MAZE_CELL / 2;
+  }
+  if (id === nextMazeId) {
+    opts.maze = true; opts.locked = false; opts.fakeDoor = false; opts.light = false; opts.dark = false;
+    nextMazeId = id + randInt(MAZE_EVERY_MIN, MAZE_EVERY_MAX);
+    if (nextButtonId <= id) nextButtonId = id + 1;
+  } else if (id === nextButtonId) {
+    opts.button = true;
+    nextButtonId = id + randInt(BUTTON_EVERY_MIN, BUTTON_EVERY_MAX);
+  }
+  rooms.push(makeRoom(last.zBack, last.doorX, opts));
+}
+
+function removeRoom(r) {
+  if (r.see) { const i = seePlanes.indexOf(r.see.plane); if (i >= 0) seePlanes.splice(i, 1); }
+  scene.remove(r.group);
+  r.geometries.forEach(g => g.dispose());
+}
+
+function updateRooms() {
+  while (currentRoomIndex > 1) {
+    removeRoom(rooms.shift());
+    currentRoomIndex--;
+  }
+  while (rooms.length - 1 - currentRoomIndex < ROOMS_AHEAD) spawnNext();
+
+  const lit = rooms.filter(r => r.light);
+  lampPool.forEach((lamp, i) => {
+    const r = lit[i];
+    if (!r) { lamp.userData.base = 0; lamp.intensity = 0; return; }
+    const k = Math.min(2.2, Math.max(1, Math.max(r.width, r.depth) / 10));
+    lamp.userData.base = LAMP_INTENSITY * k;
+    lamp.intensity = lamp.userData.base;
+    lamp.distance = Math.max(r.width, r.depth) * 1.5 + 4;
+    lamp.position.set(0, ROOM_H - 0.85, (r.zFront + r.zBack) / 2);
+  });
+}
+
+rooms.push(makeRoom(0, null, { locked: false, fakeDoor: false, light: false }));
+document.getElementById('timer').textContent = START_TIME;
+updateRooms();
+
+function updateInv() {
+  const slots = document.getElementById('inv').children;
+  const icons = { key: TEX.key, flashlight: TEX.flashlight, crowbar: TEX.crowbar, lighter: TEX.lighter, newspaper: TEX.newsTex };
+  const counts = { crowbar: crowbarUses, lighter: lighterUses, newspaper: newsCount };
+  for (let i = 0; i < slots.length; i++) {
+    const item = inventory[i];
+    slots[i].style.backgroundImage = item ? `url(${icons[item]})` : 'none';
+    slots[i].textContent = item && counts[item] !== undefined ? counts[item] : '';
+    slots[i].style.borderColor = i === selected ? '#ff0' : '#888';
+  }
+  updateHeld();
+}
+
+function hideEye() {
+  eyeActive = false;
+  document.getElementById('eye').style.display = 'none';
+}
+
+function hideSee() {
+  qteActive = false;
+  document.getElementById('see').style.display = 'none';
+  const q = document.getElementById('qte');
+  q.style.display = 'none';
+  q.innerHTML = '';
+  document.getElementById('qteBar').style.display = 'none';
+}
+
+function updateHP() {
+  if (hp < 0) hp = 0;
+  document.getElementById('hpbar').style.width = hp + '%';
+  if (hp <= 0 && !gameOver) {
+    gameOver = true;
+    hideEye();
+    hideSee();
+    document.getElementById('dead').style.opacity = 1;
+    if (document.exitPointerLock) document.exitPointerLock();
+    if (bgMusic) bgMusic.pause();
+    playSound(SFX.close);
+    allowRestart();
+  }
+}
+
+function damage(amount) {
+  if (gameOver) return;
+  hp -= amount;
+  updateHP();
+}
+
+function allowRestart() {
+  setTimeout(() => {
+    const restart = () => location.reload();
+    window.addEventListener('pointerdown', restart);
+    window.addEventListener('keydown', restart);
+    setTimeout(restart, 4000);
+  }, 1500);
+}
+
+function timeOut() {
+  timeLeft = 0;
+  gameOver = true;
+  redMode = true;
+  hideEye();
+  hideSee();
+  scene.background = new THREE.Color(0x330000);
+  document.getElementById('glitch').style.opacity = 0.8;
+  document.getElementById('dead').style.opacity = 0.4;
+  if (document.exitPointerLock) document.exitPointerLock();
+  if (bgMusic) bgMusic.pause();
+  setTimeout(() => {
+    crashed = true;
+    document.getElementById('crash').style.display = 'flex';
+    ['timer', 'rooms', 'hp', 'inv', 'eye', 'see', 'qte', 'qteBar', 'crosshair', 'joy', 'btnE', 'map'].forEach(id => {
+      document.getElementById(id).style.display = 'none';
+    });
+    allowRestart();
+  }, 3000);
+}
+
+function openDoor(r) {
+  if (r.doorOpen) return;
+  if (r.locked) {
+    const i = inventory.indexOf('key');
+    if (i !== -1) {
+      inventory.splice(i, 1);
+      updateInv();
+      r.locked = false;
+      r.doorMesh.material = matDoor;
+    } else if (inventory[selected] === 'crowbar' && crowbarUses > 0) {
+      breakDoor(r);
+    } else {
+      playSound(SFX.nope);
+      return;
+    }
+  }
+  r.doorOpen = true;
+  playSound(SFX.open);
+}
+
+function useFakeDoor(r) {
+  playSound(SFX.nope);
+  if (r.fake.used) return;
+  r.fake.used = true;
+  damage(15);
+}
+
+function setMap(maze) {
+  mapMaze = maze;
+  document.getElementById('map').style.display = maze ? 'block' : 'none';
+}
+
+function breakDoor(r) {
+  crowbarUses--;
+  if (crowbarUses <= 0) {
+    crowbarUses = 0;
+    inventory.splice(inventory.indexOf('crowbar'), 1);
+  }
+  for (const it of r.items.filter(x => x.type === 'key')) {
+    r.group.remove(it.sprite);
+    r.items.splice(r.items.indexOf(it), 1);
+  }
+  r.locked = false;
+  r.doorMesh.material = matDoor;
+  updateInv();
+  playSound(SFX.crate);
+}
+
+function pickUp(r, item) {
+  const needsSlot = item.type === 'key' ||
+    (item.type === 'crowbar' && !inventory.includes('crowbar')) ||
+    (item.type === 'lighter' && !inventory.includes('lighter'));
+  if (needsSlot && inventory.length >= INV_SLOTS) {
+    return;
+  }
+  if (item.type === 'lighter') {
+    if (!inventory.includes('lighter')) inventory.push('lighter');
+    lighterUses += LIGHTER_USES;
+  } else
+  if (item.type === 'key') {
+    inventory.push('key');
+  } else if (item.type === 'crowbar') {
+    if (!inventory.includes('crowbar')) inventory.push('crowbar');
+    crowbarUses += CROWBAR_USES;
+  } else if (item.type === 'paper') {
+    const next = rooms[currentRoomIndex + 1];
+    if (next && next.maze) setMap(next.maze);
+  } else if (item.type === 'bandage') {
+    hp = Math.min(100, hp + BANDAGE_HEAL);
+    updateHP();
+  }
+  updateInv();
+  r.group.remove(item.sprite);
+  r.items.splice(r.items.indexOf(item), 1);
+}
+
+function pressButton(r) {
+  const b = r.button;
+  b.pressed = true;
+  b.mat.emissive.set(0x000000);
+  b.mat.color.set(0x555555);
+  b.g.remove(b.glow);
+  const bonus = Math.round(TIME_BONUS_MIN + (TIME_BONUS_MAX - TIME_BONUS_MIN) * Math.pow(Math.random(), 2.2));
+  timeLeft += bonus;
+  playSound(SFX.button);
+}
+
+function breakCrate(r) {
+  if (!inventory.includes('crowbar')) {
+    playSound(SFX.nope);
+    return;
+  }
+  const c = r.crate;
+  crowbarUses--;
+  if (crowbarUses <= 0) {
+    crowbarUses = 0;
+    inventory.splice(inventory.indexOf('crowbar'), 1);
+  }
+  r.group.remove(c.mesh);
+  r.colliders.splice(r.colliders.indexOf(c.collider), 1);
+  r.crate = null;
+  addItem(r, c.loot || 'bandage', c.x, c.z);
+  updateInv();
+  playSound(SFX.crate);
+}
+
+function lookDistance(x, z) {
+  const dx = x - camera.position.x, dz = z - camera.position.z;
+  const dist = Math.hypot(dx, dz);
+  const facing = (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / (dist || 1);
+  return facing > 0.4 ? dist : Infinity;
+}
+
+function tryInteract() {
+  if (gameOver || eyeActive || qteActive) return;
+  const r = rooms[currentRoomIndex];
+  let best = null, bd = KEY_REACH;
+  for (const it of r.items) {
+    const d = Math.hypot(it.sprite.position.x - camera.position.x, it.sprite.position.z - camera.position.z);
+    if (d < bd) { bd = d; best = it; }
+  }
+  if (best) { pickUp(r, best); return; }
+
+  let nn = null, nd = 2.2;
+  for (const n of r.news) {
+    if (n.state !== 'idle') continue;
+    const d = Math.hypot(n.x - camera.position.x, n.z - camera.position.z);
+    if (d < nd) { nd = d; nn = n; }
+  }
+  if (inventory[selected] === 'lighter' && lighterUses > 0) {
+    if (nn) { useLighter(); igniteNews(nn); return; }
+    if (newsCount > 0) { useLighter(); newsCount--; if (newsCount <= 0) inventory.splice(inventory.indexOf('newspaper'), 1); updateInv(); burnCarried(); return; }
+  }
+  if (inventory[selected] === 'newspaper' && newsCount > 0 && !(nn && lookDistance(nn.x, nn.z) < 2.2)) { placeNews(r); return; }
+  if (nn) { pickNews(r, nn); return; }
+
+  if (r.button && !r.button.pressed && lookDistance(r.button.x, r.button.z) < BUTTON_REACH) { pressButton(r); return; }
+  if (r.crate && lookDistance(r.crate.x, r.crate.z) < CRATE_REACH) { breakCrate(r); return; }
+  const dReal = lookDistance(r.doorX, r.zBack);
+  const dFake = r.fake ? lookDistance(r.fake.x, r.fake.z) : Infinity;
+  if (Math.min(dReal, dFake) > DOOR_REACH) return;
+  if (dReal <= dFake) openDoor(r);
+  else useFakeDoor(r);
+}
+
+function useLighter() {
+  lighterUses--;
+  playSound(SFX.pickup);
+  if (lighterUses <= 0) {
+    lighterUses = 0;
+    inventory.splice(inventory.indexOf('lighter'), 1);
+  }
+  updateInv();
+}
+
+function pickNews(r, n) {
+  if (newsCount >= NEWS_MAX) return;
+  if (!inventory.includes('newspaper')) {
+    if (inventory.length >= INV_SLOTS) return;
+    inventory.push('newspaper');
+  }
+  newsCount++;
+  r.group.remove(n.holder);
+  r.news.splice(r.news.indexOf(n), 1);
+  updateInv();
+}
+
+function placeNews(r) {
+  const half = r.width / 2;
+  let reach = NEWS_PLACE_REACH;
+  if (pitch < -0.05) reach = Math.min(reach, EYE_H / Math.tan(-pitch));
+  reach = Math.max(reach, 0.8);
+  const x = clamp(camera.position.x - Math.sin(yaw) * reach, -half + 0.5, half - 0.5);
+  const z = clamp(camera.position.z - Math.cos(yaw) * reach, r.zBack + 0.8, r.zFront - 0.5);
+  if (r.colliders.some(c => distToBox(x, z, c) < 0.45)) return;
+  newsCount--;
+  if (newsCount <= 0) inventory.splice(inventory.indexOf('newspaper'), 1);
+  addNewspaper(r, x, z);
+  updateInv();
+}
+
+function burnCarried() {
+  const r = rooms[currentRoomIndex], half = r.width / 2;
+  const x = clamp(camera.position.x - Math.sin(yaw) * 1.1, -half + 0.6, half - 0.6);
+  const z = clamp(camera.position.z - Math.cos(yaw) * 1.1, r.zBack + 0.8, r.zFront - 0.6);
+  igniteNews(addNewspaper(r, x, z));
+}
+
+function tickFire(dt) {
+  const cands = [];
+  let near = false;
+  for (const r of rooms) for (const n of r.news) {
+    if (n.state !== 'burning') continue;
+    n.t -= dt;
+    n.fire.scale.set(1.0 + Math.sin(elapsed * 13 + n.x) * 0.08, 1.45 + Math.sin(elapsed * 9 + n.z) * 0.12, 1);
+    const d = Math.hypot(n.x - camera.position.x, n.z - camera.position.z);
+    if (d < FIRE_HEAL_RADIUS) near = true;
+    cands.push({ n, d });
+    if (n.t <= 0) burnOut(n);
+  }
+  if (near && hp < 100) { hp = Math.min(100, hp + FIRE_HEAL * dt); updateHP(); }
+  cands.sort((a, b) => a.d - b.d);
+  fireLights.forEach((l, i) => {
+    const c = cands[i];
+    if (!c || c.n.state !== 'burning') { l.intensity = 0; return; }
+    l.position.set(c.n.x, 0.9, c.n.z);
+    l.intensity = 7 + Math.sin(elapsed * 17 + i) * 1.2 + Math.random() * 0.8;
+  });
+  if (cands.length) drawFire(elapsed);
+}
+
+function isLookingAt(x, y, z, maxDist, minDot) {
+  _tmpV.set(x - camera.position.x, y - camera.position.y, z - camera.position.z);
+  const d = _tmpV.length();
+  if (d > maxDist) return false;
+  _tmpV.divideScalar(d || 1);
+  const cp = Math.cos(pitch);
+  const dot = _tmpV.x * (-Math.sin(yaw) * cp) + _tmpV.y * Math.sin(pitch) + _tmpV.z * (-Math.cos(yaw) * cp);
+  return dot > minDot;
+}
+
+function setSeeCue(v) {
+  if (v > 0) { seeCue = true; document.getElementById('glitch').style.opacity = v; }
+  else if (seeCue) { seeCue = false; document.getElementById('glitch').style.opacity = 0; }
+}
+
+function flashOn() { return inventory[selected] === 'flashlight'; }
+
+function tickSee(dt) {
+  const r = rooms[currentRoomIndex];
+  if (!r || !r.see) { setSeeCue(0); return; }
+  const m = r.see;
+  const seen = (!r.dark || flashOn()) && isLookingAt(m.x, ROOM_H - 0.05, m.z, r.dark ? 11 : 20, 0.78);
+  if (seen) m.unseen = Math.max(0, m.unseen - dt * 2);
+  else m.unseen += dt;
+  m.sndT -= dt;
+  if (m.sndT <= 0) {
+    m.sndT = rand(2.2, 4.5);
+    const d = Math.hypot(m.x - camera.position.x, m.z - camera.position.z);
+    seeSound(clamp(1 - d / 18, 0.2, 1));
+  }
+  setSeeCue(m.unseen > SEE_CUE_TIME ? 0.05 + (m.unseen - SEE_CUE_TIME) / (SEE_ATTACK_TIME - SEE_CUE_TIME) * 0.35 : 0);
+  if (m.unseen >= SEE_ATTACK_TIME) { setSeeCue(0); startQte(r); }
+}
+
+let qteBtns = [];
+
+function startQte(r) {
+  qteActive = true;
+  qteRoom = r;
+  qteTime = SEE_QTE_TIME;
+  const box = document.getElementById('qte');
+  box.innerHTML = '';
+  qteBtns = [];
+  const W = window.innerWidth, H = window.innerHeight;
+  const pts = [];
+  const ids = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5).slice(0, SEE_QTE_COUNT);
+  for (const k of ids) {
+    let x = W / 2, y = H / 2;
+    for (let t = 0; t < 50; t++) {
+      x = W * rand(0.12, 0.88); y = H * rand(0.2, 0.75);
+      if (pts.every(q => Math.hypot(q.x - x, q.y - y) > 140)) break;
+    }
+    pts.push({ x, y });
+    const el = document.createElement('div');
+    el.className = 'qb';
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.innerHTML = '<span>' + QTE_LABELS[k] + '</span>';
+    const b = { el, k, done: false };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); qteHit(b); });
+    box.appendChild(el);
+    qteBtns.push(b);
+  }
+  box.style.display = 'block';
+  document.getElementById('qteBar').style.display = 'block';
+  document.getElementById('see').style.display = 'block';
+  playSound(SFX.it);
+  seeSound(1);
+}
+
+function qteHit(b) {
+  if (!qteActive || b.done) return;
+  b.done = true;
+  b.el.remove();
+  if (qteBtns.every(x => x.done)) endQte(true);
+}
+
+function qtePressKey(code) {
+  const b = qteBtns.find(x => !x.done && QTE_KEYS[x.k] === code);
+  if (b) qteHit(b);
+}
+
+function endQte(win) {
+  const r = qteRoom;
+  hideSee();
+  if (r && r.see) {
+    const m = r.see;
+    r.group.remove(m.group);
+    const i = seePlanes.indexOf(m.plane);
+    if (i >= 0) seePlanes.splice(i, 1);
+    const c = r.colliders.indexOf(m.col);
+    if (c >= 0) r.colliders.splice(c, 1);
+    r.see = null;
+  }
+  qteRoom = null;
+  if (!win) damage(SEE_DAMAGE);
+}
+
+function tickQte(dt) {
+  qteTime -= dt;
+  document.getElementById('qteBarFill').style.width = Math.max(0, qteTime / SEE_QTE_TIME * 100) + '%';
+  if (qteTime <= 0) endQte(false);
+}
+
+function animateDoors(dt) {
+  for (const r of rooms) {
+    const target = r.doorOpen ? Math.PI / 2 : 0;
+    r.doorAngle += (target - r.doorAngle) * Math.min(1, dt * 8);
+    r.doorPivot.rotation.y = r.doorAngle;
+  }
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function resolveColliders(r, p) {
+  for (let it = 0; it < 2; it++) {
+    for (const c of r.colliders) {
+      const cx = clamp(p.x, c.x1, c.x2), cz = clamp(p.z, c.z1, c.z2);
+      const dx = p.x - cx, dz = p.z - cz;
+      const d = Math.hypot(dx, dz);
+      if (d >= PLAYER_R) continue;
+      if (d > 1e-6) { p.x += dx / d * (PLAYER_R - d); p.z += dz / d * (PLAYER_R - d); }
+      else {
+        const pushes = [[p.x - c.x1 + PLAYER_R, -1, 0], [c.x2 - p.x + PLAYER_R, 1, 0], [p.z - c.z1 + PLAYER_R, 0, -1], [c.z2 - p.z + PLAYER_R, 0, 1]];
+        pushes.sort((a, b) => a[0] - b[0]);
+        p.x += pushes[0][1] * pushes[0][0]; p.z += pushes[0][2] * pushes[0][0];
+      }
+    }
+  }
+}
+
+function movePlayer(dx, dz) {
+  const r = rooms[currentRoomIndex];
+  const p = camera.position;
+  const sideLimit = r.width / 2 - PLAYER_R;
+  const doorMin = r.doorX - DOOR_W / 2 + PLAYER_R;
+  const doorMax = r.doorX + DOOR_W / 2 - PLAYER_R;
+  const wallZ = r.zBack + PLAYER_R;
+
+  const inDoorway = p.z < wallZ;
+  p.x = inDoorway ? clamp(p.x + dx, doorMin, doorMax) : clamp(p.x + dx, -sideLimit, sideLimit);
+
+  const canPass = r.doorOpen && r.doorAngle > 1 && p.x >= doorMin - 0.15 && p.x <= doorMax + 0.15;
+  let nz = Math.min(p.z + dz, r.zFront - PLAYER_R);
+  if (canPass && nz < wallZ) p.x = clamp(p.x, doorMin, doorMax);
+  else nz = Math.max(nz, wallZ);
+  p.z = nz;
+
+  if (p.z >= wallZ - 0.01) {
+    resolveColliders(r, p);
+    p.x = clamp(p.x, -sideLimit, sideLimit);
+    p.z = clamp(p.z, wallZ, r.zFront - PLAYER_R);
+  }
+
+  const atDoor = Math.abs(p.x - r.doorX) < DOOR_W / 2 && p.z <= wallZ + 0.05;
+  if (atDoor && dz < 0 && !r.doorOpen && !r.bumped) { r.bumped = true; openDoor(r); }
+  if (p.z > wallZ + 0.6) r.bumped = false;
+
+  const f = r.fake;
+  if (f && !f.used) {
+    const touch = f.side === 0
+      ? Math.abs(p.x - f.x) < 1 && p.z <= wallZ + 0.1
+      : Math.abs(p.z - f.z) < 1 && p.x * f.side >= sideLimit - 0.1;
+    if (touch) useFakeDoor(r);
+  }
+
+  if (p.z < r.zBack - 0.8) enterNextRoom();
+}
+
+function enterNextRoom() {
+  const left = rooms[currentRoomIndex];
+  if (left.maze && mapMaze === left.maze) setMap(null);
+  left.doorOpen = false;
+  playSound(SFX.close);
+  currentRoomIndex++;
+  roomsPassed++;
+  document.getElementById('rooms').textContent = roomsPassed;
+  updateRooms();
+}
+
+const keys = {};
+let yaw = 0, pitch = 0;
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+function begin() {
+  started = true;
+  stopLobbyMusic();
+  startMusic();
+}
+
+function look(dx, dy, sens) {
+  yaw -= dx * sens;
+  pitch = clamp(pitch - dy * sens, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
+}
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  begin();
+  if (qteActive) { qtePressKey(e.code); e.preventDefault(); return; }
+  if (/^Digit[1-6]$/.test(e.code)) { selected = Number(e.code.slice(5)) - 1; updateInv(); }
+  if (e.code === 'KeyE' && !e.repeat) tryInteract();
+});
+window.addEventListener('wheel', e => {
+  if (gameOver || qteActive) return;
+  selected = (selected + (e.deltaY > 0 ? 1 : -1) + INV_SLOTS) % INV_SLOTS;
+  updateInv();
+}, { passive: true });
+Array.from(document.getElementById('inv').children).forEach((el, i) => {
+  el.addEventListener('pointerdown', () => { if (!qteActive) { selected = i; updateInv(); } });
+});
+
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+window.addEventListener('pointerdown', begin);
+window.addEventListener('touchend', startMusic, { passive: true });
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth * RENDER_SCALE, window.innerHeight * RENDER_SCALE, false);
+  composer.setSize(window.innerWidth * RENDER_SCALE, window.innerHeight * RENDER_SCALE);
+});
+
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement === canvas) look(e.movementX, e.movementY, MOUSE_SENS());
+});
+canvas.addEventListener('click', () => {
+  if (gameOver || !window.matchMedia('(pointer: fine)').matches) return;
+  const p = canvas.requestPointerLock();
+  if (p && p.catch) p.catch(() => {});
+});
+
+const joy = document.getElementById('joy');
+const joyKnob = document.getElementById('joyKnob');
+const btnE = document.getElementById('btnE');
+const joyVec = { x: 0, y: 0 };
+const joyR = 50;
+let joyId = null;
+
+const findTouch = (e, id) => Array.from(e.changedTouches).find(t => t.identifier === id);
+
+function joyMove(e) {
+  e.preventDefault();
+  const t = findTouch(e, joyId);
+  if (!t) return;
+  const r = joy.getBoundingClientRect();
+  let dx = t.clientX - (r.left + r.width / 2);
+  let dy = t.clientY - (r.top + r.height / 2);
+  const len = Math.hypot(dx, dy);
+  if (len > joyR) { dx = dx / len * joyR; dy = dy / len * joyR; }
+  joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  joyVec.x = dx / joyR; joyVec.y = dy / joyR;
+}
+function joyEnd(e) {
+  e.preventDefault();
+  if (!findTouch(e, joyId)) return;
+  joyId = null;
+  joyVec.x = 0; joyVec.y = 0;
+  joyKnob.style.transform = 'translate(-50%, -50%)';
+}
+joy.addEventListener('touchstart', e => {
+  e.preventDefault();
+  begin();
+  if (joyId !== null) return;
+  joyId = e.changedTouches[0].identifier;
+  joyMove(e);
+}, { passive: false });
+joy.addEventListener('touchmove', joyMove, { passive: false });
+joy.addEventListener('touchend', joyEnd, { passive: false });
+joy.addEventListener('touchcancel', joyEnd, { passive: false });
+
+btnE.addEventListener('touchstart', e => { e.preventDefault(); begin(); tryInteract(); }, { passive: false });
+
+let lookId = null, lookX = 0, lookY = 0;
+canvas.addEventListener('touchstart', e => {
+  for (const t of e.changedTouches) {
+    if (t.clientX > window.innerWidth * 0.35 && lookId === null) {
+      lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; break;
+    }
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  const t = findTouch(e, lookId);
+  if (!t) return;
+  look(t.clientX - lookX, t.clientY - lookY, TOUCH_SENS());
+  lookX = t.clientX; lookY = t.clientY;
+}, { passive: true });
+const lookEnd = e => { if (findTouch(e, lookId)) lookId = null; };
+canvas.addEventListener('touchend', lookEnd, { passive: true });
+canvas.addEventListener('touchcancel', lookEnd, { passive: true });
+
+const mapCanvas = document.getElementById('map');
+const mctx = mapCanvas.getContext('2d');
+function drawMap() {
+  const m = mapMaze, S = mapCanvas.width;
+  const sc = (S - 16) / Math.max(m.W, m.D);
+  const ox = (S - m.W * sc) / 2, oy = (S - m.D * sc) / 2;
+  const cs = m.cell * sc;
+  mctx.clearRect(0, 0, S, S);
+  mctx.strokeStyle = '#ddd'; mctx.lineWidth = 2; mctx.lineCap = 'square';
+  mctx.strokeRect(ox, oy, m.W * sc, m.D * sc);
+  mctx.beginPath();
+  for (let r = 1; r < m.rows; r++) for (let c = 0; c < m.cols; c++) if (m.wallsH[r][c]) {
+    mctx.moveTo(ox + c * cs, oy + r * cs); mctx.lineTo(ox + (c + 1) * cs, oy + r * cs);
+  }
+  for (let r = 0; r < m.rows; r++) for (let c = 1; c < m.cols; c++) if (m.wallsV[r][c]) {
+    mctx.moveTo(ox + c * cs, oy + r * cs); mctx.lineTo(ox + c * cs, oy + (r + 1) * cs);
+  }
+  mctx.stroke();
+  mctx.fillStyle = '#0f0'; mctx.fillRect(ox + m.entryCol * cs + 3, oy - 2, cs - 6, 4);
+  mctx.fillStyle = '#f33'; mctx.fillRect(ox + m.exitCol * cs + 3, oy + m.D * sc - 2, cs - 6, 4);
+  const p = camera.position;
+  const px = clamp(ox + (p.x + m.W / 2) * sc, ox, ox + m.W * sc);
+  const py = clamp(oy + (m.zFront - p.z) * sc, oy, oy + m.D * sc);
+  mctx.fillStyle = '#ff0';
+  mctx.beginPath(); mctx.arc(px, py, 4, 0, Math.PI * 2); mctx.fill();
+  mctx.strokeStyle = '#ff0'; mctx.lineWidth = 2;
+  mctx.beginPath(); mctx.moveTo(px, py);
+  mctx.lineTo(px - Math.sin(yaw) * 10, py + Math.cos(yaw) * 10); mctx.stroke();
+}
+
+const clock = new THREE.Clock();
+let elapsed = 0;
+
+function triggerEye() {
+  eyeActive = true;
+  eyeTimer = 2;
+  document.getElementById('eye').style.display = 'block';
+  playSound(SFX.it);
+}
+
+function moveInput() {
+  let x = joyVec.x, z = joyVec.y;
+  if (keys['KeyW'] || keys['ArrowUp']) z -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) z += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) x -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) x += 1;
+  const len = Math.hypot(x, z);
+  if (len > 1) { x /= len; z /= len; }
+  return { x, z };
+}
+
+function update(dt) {
+  timeLeft -= dt;
+  if (timeLeft <= 0) timeOut();
+  document.getElementById('timer').textContent = Math.max(0, Math.ceil(timeLeft));
+  if (gameOver) return;
+
+  tickFire(dt);
+  if (qteActive) { tickQte(dt); return; }
+
+  if (eyeActive) {
+    eyeTimer -= dt;
+    const moving = MOVE_KEYS.some(k => keys[k]) || Math.hypot(joyVec.x, joyVec.y) > 0.15;
+    if (eyeTimer <= 0) hideEye();
+    else if (moving && eyeTimer < 2 - EYE_GRACE) { hideEye(); damage(30); }
+    return;
+  }
+
+  tickSee(dt);
+  if (qteActive) return;
+
+  eyeCooldown -= dt;
+  if (eyeCooldown <= 0) {
+    eyeCooldown = 15 + Math.random() * 10;
+    triggerEye();
+    return;
+  }
+
+  const m = moveInput();
+  if (Math.hypot(m.x, m.z) > 0.05) {
+    const step = SPEED * dt;
+    movePlayer(
+      (-Math.sin(yaw) * -m.z + Math.cos(yaw) * m.x) * step,
+      (-Math.cos(yaw) * -m.z - Math.sin(yaw) * m.x) * step
+    );
+  }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (crashed || (gameOver && !redMode)) { composer.render(); return; }
+  elapsed += dt;
+
+  if (started && !gameOver) update(dt);
+  animateDoors(dt);
+
+  camera.position.y = EYE_H;
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+
+  const sway = Math.sin(elapsed * 1.4) * 0.03;
+  for (const r of rooms) {
+    r.bulb.rotation.z = sway * 0.6;
+    r.bulb.rotation.x = Math.cos(elapsed * 1.1) * 0.015;
+    for (const it of r.items) it.sprite.position.y = it.baseY + Math.sin(elapsed * 3) * 0.06;
+    if (r.button && !r.button.pressed) r.button.glow.scale.setScalar(2.4 + Math.sin(elapsed * 4) * 0.4);
+    if (r.dark) {
+      const on = flashOn();
+      for (const it of r.items) it.sprite.visible = on && isLookingAt(it.sprite.position.x, it.sprite.position.y, it.sprite.position.z, 11, 0.8);
+      if (r.see) r.see.group.visible = on && isLookingAt(r.see.x, ROOM_H, r.see.z, 11, 0.78);
+    }
+  }
+  lampPool.forEach((l, i) => {
+    if (l.userData.base) l.intensity = l.userData.base * (1 + Math.sin(elapsed * 9 + i * 3) * 0.02 + (Math.random() - 0.5) * 0.03);
+  });
+  const curRoom = rooms[currentRoomIndex];
+  const dk = curRoom && curRoom.dark;
+  const ak = Math.min(1, dt * 3);
+  ambient.intensity += ((dk ? 0 : 1.2) - ambient.intensity) * ak;
+  hemi.intensity += ((dk ? 0 : 0.4) - hemi.intensity) * ak;
+  scene.fog.density += ((dk ? 0.14 : 0.09) - scene.fog.density) * ak;
+  flashBody.position.x = 0.3 + Math.sin(elapsed * 2) * 0.005;
+
+  if (mapMaze) drawMap();
+
+  if (redMode) document.getElementById('glitch').style.opacity = 0.5 + Math.random() * 0.5;
+
+  composer.render();
+}
+
+updateInv();
+updateHP();
+animate();
+
+window.addEventListener('pointerdown', () => { if (!started) startLobbyMusic(); }, { once: true });
+window.addEventListener('keydown', () => { if (!started) startLobbyMusic(); }, { once: true });
+
+const sensRange = document.getElementById('sensRange');
+const sensVal = document.getElementById('sensVal');
+sensRange.value = sensMult;
+sensVal.textContent = sensMult.toFixed(2);
+sensRange.addEventListener('input', () => {
+  sensMult = Math.min(3, Math.max(0.2, parseFloat(sensRange.value)));
+  sensVal.textContent = sensMult.toFixed(2);
+  try { localStorage.setItem('sensMult', sensMult); } catch (e) {}
+});
+sensRange.addEventListener('pointerdown', e => e.stopPropagation());
+
+document.getElementById('downloadDataBtn').addEventListener('click', () => {
+  const data = {
+    hp, timeLeft, roomsPassed, inventory, selected,
+    crowbarUses, lighterUses, newsCount,
+    sensMult,
+    position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+    yaw, pitch,
+    date: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'player_data_' + Date.now() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+</script>
 </body>
 </html>
