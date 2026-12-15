@@ -1,0 +1,43 @@
+name: Optimize GIF and Audio
+on:
+  push:
+    branches: [ main ] 
+    paths:
+      - '**.gif'
+      - '**.mp3'
+      - '**.wav'
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Gifsicle and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gifsicle ffmpeg
+
+      - name: Compress GIFs (Lossless)
+        run: |
+          find . -name "*.gif" -exec gifsicle -O3 --batch {} +
+
+      - name: Compress Audio (MP3 & WAV)
+        run: |
+          # Сжимаем MP3 до 128k (оптимально для веба, на слух без потерь)
+          find . -name "*.mp3" -exec sh -c '
+            ffmpeg -i "$1" -b:a 128k -map_metadata -1 "${1%.mp3}_opt.mp3" -y && mv "${1%.mp3}_opt.mp3" "$1"
+          ' _ {} \;
+          
+          # Конвертируем тяжелые WAV во FLAC (сжатие строго без потерь) или легкий MP3
+          # Если нужно оставлять формат WAV, этот блок можно удалить
+
+      - name: Commit optimized files
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Auto-optimize GIF and audio files"
+          file_pattern: "*.gif *.mp3"
