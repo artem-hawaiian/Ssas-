@@ -1327,6 +1327,23 @@
             object-position: bottom right;
         }
 
+        .menu-data-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .menu-data-btn {
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            border: 2px solid #888;
+            padding: 8px 14px;
+            font: 14px Arial, sans-serif;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        .menu-data-btn:hover { background: rgba(0,0,0,0.9); }
         #downloadDataBtn {
             position: absolute;
             top: 16px;
@@ -1380,6 +1397,11 @@
                         <img class="shop-btn" src="shop1 button.png" alt="Магазин" id="shopBtn">
                         <img class="shop-btn" src="э.png" alt="Эчпочмак" id="shop2Btn" style="display: none;">
                     </div>
+                    <div class="menu-data-row">
+                        <button class="menu-data-btn" id="menuDownloadBtn">💾 Скачать данные</button>
+                        <button class="menu-data-btn" id="menuUploadBtn">📂 Загрузить данные</button>
+                    </div>
+                    <input type="file" id="menuUploadInput" accept="application/json" style="display:none;">
                     <button id="resetProgressBtn" style="background:#d40000;color:#fff;padding:10px;border:2px solid #000;border-radius:6px;font-weight:bold;cursor:pointer;margin-top:20px; display: none;">СБРОСИТЬ ПРОГРЕСС</button>
                 </div>
             </div>
@@ -1529,9 +1551,7 @@
         }
         function tryStartLobby(){
             if(isMenuVisible()) startLobbyMusic();
-            else stopLobbyMusic();
         }
-
         window.addEventListener('pointerdown', tryStartLobby, { once: true });
         window.addEventListener('keydown', tryStartLobby, { once: true });
 
@@ -1543,7 +1563,6 @@
             });
             obs.observe(menuEl, { attributes: true, attributeFilter: ['class'] });
         }
-
         var startBtn = document.getElementById('startBtn');
         if(startBtn){
             startBtn.addEventListener('click', function(){ stopLobbyMusic(); });
@@ -1557,38 +1576,6 @@
                 }
             });
             goObs.observe(gameOverEl, { attributes: true, attributeFilter: ['class'] });
-        }
-
-        var downloadBtn = document.getElementById('downloadDataBtn');
-        if(downloadBtn){
-            downloadBtn.addEventListener('click', function(){
-                var data = {};
-                try {
-                    if(window.Account && window.Account.data){
-                        data.account = window.Account.data;
-                    }
-                    if(window.Game && window.Game.prototype){
-                        data.gameState = {
-                            sun: (window.game && window.game.sun) || null,
-                            level: (window.game && window.game.level) || null,
-                            locationId: (window.game && window.game.locationId) || null
-                        };
-                    }
-                    if(window.Locations && window.Locations.getCurrentLevel){
-                        data.currentLevel = window.Locations.getCurrentLevel();
-                    }
-                    data.date = new Date().toISOString();
-                } catch(e) {
-                    data.error = String(e);
-                }
-                var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-                var url = URL.createObjectURL(blob);
-                var a = document.createElement('a');
-                a.href = url;
-                a.download = 'player_data_' + Date.now() + '.json';
-                a.click();
-                URL.revokeObjectURL(url);
-            });
         }
 
         var locOverlay = document.getElementById('locationsOverlay');
@@ -1608,6 +1595,98 @@
             });
             locObs.observe(locOverlay, { attributes: true, attributeFilter: ['class'] });
         }
+
+        function collectPlayerData(){
+            var data = { date: new Date().toISOString() };
+            try {
+                if(window.Account && window.Account.data) data.account = window.Account.data;
+                if(window.Account && typeof window.Account.coins === 'number') data.coins = window.Account.coins;
+                if(window.Locations && window.Locations.getCurrentLevel) data.currentLevel = window.Locations.getCurrentLevel();
+                if(window.__game && window.__game.currentLevel) data.gameLevel = window.__game.currentLevel;
+            } catch(e) { data.error = String(e); }
+            return data;
+        }
+
+        function downloadData(){
+            var data = collectPlayerData();
+            var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'player_data_' + Date.now() + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function applyLoadedData(data){
+            if(!data || typeof data !== 'object') return false;
+            try {
+                if(data.account && window.Account){
+                    if(typeof window.Account.setData === 'function') window.Account.setData(data.account);
+                    else if(window.Account.data){ Object.assign(window.Account.data, data.account); }
+                    if(typeof window.Account.emit === 'function') window.Account.emit();
+                    if(typeof window.Account.save === 'function') window.Account.save();
+                }
+                if(typeof data.coins === 'number' && window.Account && window.Account.setCoins){
+                    window.Account.setCoins(data.coins);
+                }
+                return true;
+            } catch(e) { console.error('load data error', e); return false; }
+        }
+
+        var dlBtn = document.getElementById('menuDownloadBtn');
+        if(dlBtn) dlBtn.addEventListener('click', downloadData);
+        var dlBtn2 = document.getElementById('downloadDataBtn');
+        if(dlBtn2) dlBtn2.addEventListener('click', downloadData);
+
+        var upBtn = document.getElementById('menuUploadBtn');
+        var upInput = document.getElementById('menuUploadInput');
+        if(upBtn && upInput){
+            upBtn.addEventListener('click', function(){ upInput.click(); });
+            upInput.addEventListener('change', function(){
+                var file = upInput.files && upInput.files[0];
+                if(!file) return;
+                var reader = new FileReader();
+                reader.onload = function(){
+                    try {
+                        var parsed = JSON.parse(reader.result);
+                        var ok = applyLoadedData(parsed);
+                        if(ok){
+                            if(window.Tutorial && window.Tutorial.refreshButtons) window.Tutorial.refreshButtons();
+                            alert('Данные загружены. Перезагрузка...');
+                            setTimeout(function(){ location.reload(); }, 500);
+                        } else {
+                            alert('Не удалось загрузить данные.');
+                        }
+                    } catch(e) { alert('Ошибка файла: ' + e.message); }
+                };
+                reader.readAsText(file);
+                upInput.value = '';
+            });
+        }
+
+        function checkEchpochmak(){
+            var d = window.Account && window.Account.data;
+            if(!d) return;
+            var wins = d.totalWins || 0;
+            var has = d.purchasedPlants && d.purchasedPlants.includes('echpochmak');
+            var shown = d.echpochmakShown;
+            var secondUnlocked = window.Locations && window.Locations.isLocationUnlocked && window.Locations.isLocationUnlocked('loc2');
+            var btn = document.getElementById('shop2Btn');
+            if(!btn) return;
+            if(wins >= 3 || has || shown || secondUnlocked){
+                btn.style.display = 'block';
+            }
+        }
+        window.addEventListener('load', function(){
+            setTimeout(checkEchpochmak, 500);
+            setTimeout(checkEchpochmak, 1500);
+            setTimeout(checkEchpochmak, 3000);
+        });
+        if(window.Account && typeof window.Account.on === 'function'){
+            window.Account.on(function(){ checkEchpochmak(); });
+        }
+        window.__checkEchpochmak = checkEchpochmak;
 
     })();
     </script>
