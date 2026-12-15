@@ -1,4 +1,3 @@
-
 (function(){
 'use strict';
 const LOCATIONS=[
@@ -26,6 +25,7 @@ function markLevelDone(id,n){
 }
 function getZoneZombies(id){const l=LOCATIONS.find(x=>x.id===id);return l?l.zombies:['normal','cone'];}
 function getCurrentLevel(){return current?{locId:current.locId,levelNum:current.levelNum}:null;}
+
 function maybeShowEchpochmak(){
  const d=data();
  if(!d)return;
@@ -33,11 +33,13 @@ function maybeShowEchpochmak(){
  if(secondUnlocked&&!d.echpochmakShown){
    d.echpochmakShown=true;
    try{ if(window.Account&&window.Account.emit) window.Account.emit(); }catch(e){}
+   if(window.__checkEchpochmak) window.__checkEchpochmak();
    if(window.TutorialEchpochmak&&window.TutorialEchpochmak.start){
      window.TutorialEchpochmak.start();
    }
  }
 }
+
 function ensureUI(){
  if(document.getElementById('locationsOverlay'))return;
  const style=document.createElement('style');
@@ -104,23 +106,29 @@ function ensureUI(){
    else close();
  };
 }
+
 function say(text){
  const sp=document.getElementById('locationsSpeechText');
  if(sp)sp.textContent=text;
 }
+
 function randomFraza(){
  const arr=window.SHEKA_FRAZY||['ХЕЕЙ, Я ЖЕКА!'];
  return arr[Math.floor(Math.random()*arr.length)];
 }
+
 function updateCoins(){
  const el=document.getElementById('locationsCoins');
  if(el&&window.Account)el.textContent=window.Account.coins;
 }
+
 function open(){
  ensureUI();
  showLocations();
  maybeShowEchpochmak();
+ if(window.__checkEchpochmak) window.__checkEchpochmak();
 }
+
 function showLocations(){
  ensureUI();
  const el=document.getElementById('locationsOverlay');
@@ -155,6 +163,7 @@ function showLocations(){
  }
  updateCoins();
 }
+
 function showLevels(id){
  const loc=LOCATIONS.find(x=>x.id===id);if(!loc)return;
  const el=document.getElementById('locationsOverlay');
@@ -191,6 +200,7 @@ function showLevels(id){
  say(loc.name.toUpperCase());
  updateCoins();
 }
+
 function close(){
  const el=document.getElementById('locationsOverlay');
  if(!el)return;
@@ -208,12 +218,14 @@ function close(){
  const bank=document.getElementById('locationsBank');
  if(bank)bank.innerHTML='';
 }
+
 function onLevelComplete(id,n){markLevelDone(id,n);}
 function applyLocationVisual(id){
  const old=document.getElementById('hawaiiOverlay');if(old)old.remove();
  const lawn=document.querySelector('.lawn-container');if(!lawn)return;
  if(id==='loc2'){const ov=document.createElement('div');ov.id='hawaiiOverlay';lawn.appendChild(ov);}
 }
+
 window.Locations={open,showMenu:showLocations,isLocationUnlocked,isLevelUnlocked,markLevelDone,getZoneZombies,getCurrentLevel,onLevelComplete,applyLocationVisual,maybeShowEchpochmak,locations:LOCATIONS};
 window.addEventListener('load',()=>{ensureUI();const start=document.getElementById('startBtn');if(start)start.alt='Локации';});
 })();
