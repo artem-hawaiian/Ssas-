@@ -1,4 +1,3 @@
-
 (function () {
 'use strict';
 const Game = window.Game, IMAGES = window.IMAGES;
@@ -72,7 +71,7 @@ Game.prototype.moveZombie = function(z) {
     if(z.x<0) {
       const mower=this.mowers.find(m=>m.row===z.row&&!m.used);
       if(mower) this.activateMower(z.row);
-      else if(z.x < -this.cellWidth) { this.gameOver(); clearInterval(timer); }
+      else { this.gameOver(); clearInterval(timer); }
     }
   },50);
   this.intervals.push(timer);
@@ -113,22 +112,48 @@ Game.prototype.kamikazeExplode = function(z) {
   this.audioManager.playSound('boom');
   this.zombies.slice().forEach(other=>{
     if(other!==z && other.alive && Math.abs(other.row-row)<=1 &&
-      Math.abs(other.x-z.x)<=this.cellWidth*1
-    ){
-      other.hp=0; other.alive=false; other.element.remove();
-      this.zombies.splice(this.zombies.indexOf(other),1);
-    }
+      Math.abs(other.x-z.x)<=this.cellWidth*1.5) this.damageZombie(other,999999);
   });
   for(let r=Math.max(0,row-1);r<=Math.min(this.rows-1,row+1);r++){
     for(let c=Math.max(0,col-1);c<=Math.min(this.cols-1,col+1);c++){
-      const p=this.plants[r][c];
-      if(p){ p.hp-=500; if(p.hp<=0){p.element.remove();this.plants[r][c]=null;
-        const cell=document.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
-        if(cell)cell.classList.remove('occupied');} }
+      const plant=this.plants[r][c]; if(!plant)continue;
+      if(plant.element)plant.element.remove(); this.plants[r][c]=null;
+      const cell=document.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
+      if(cell)cell.classList.remove('occupied');
     }
   }
-  setTimeout(()=>explosion.remove(),600);
-  z.alive=false; z.element.remove();
-  this.zombies.splice(this.zombies.indexOf(z),1);
+  z.alive=false; if(z.damageInterval)clearInterval(z.damageInterval);
+  if(z.config && Math.random()<z.config.coin && window.Account) window.Account.addCoins(1+Math.floor(Math.random()*3));
+  if(z.config && window.Tickets) window.Tickets.onZombieKilled(z.row,z.x);
+  z.element.remove(); const idx=this.zombies.indexOf(z);if(idx>=0)this.zombies.splice(idx,1);
+  setTimeout(()=>explosion.remove(),900);
+  this.killedZombies++; this.updateProgressBar();
+};
+Game.prototype.damageZombie = function(z,amount) {
+  if(!z.alive)return;
+  if(z.hasCone) {
+    z.hp-=amount;
+    if(z.hp<=window.ZOMBIE_HP){z.hasCone=false;z.hp=window.ZOMBIE_HP;this.onConeDestroyed(z);}
+  } else z.hp-=amount;
+  if(z.hp<=0) {
+    if(z.type==='kamikaze'){this.kamikazeExplode(z);return;}
+    z.alive=false;if(z.damageInterval)clearInterval(z.damageInterval);
+    z.element.remove();const idx=this.zombies.indexOf(z);if(idx>=0)this.zombies.splice(idx,1);
+    if(window.Tickets)window.Tickets.onZombieKilled(z.row,z.x);
+    if(z.config && Math.random()<z.config.coin && window.Account){
+      window.Account.addCoins(1+Math.floor(Math.random()*3));
+    }
+    this.killedZombies++;this.updateProgressBar();
+  }
+};
+Game.prototype.activateMower = function(row) {
+  const mower=this.mowers.find(m=>m.row===row);if(!mower||mower.active||mower.used)return;
+  mower.active=true;mower.used=true;let x=-15;
+  const timer=setInterval(()=>{
+    if(!this.gameRunning){clearInterval(timer);return;}
+    x+=10;mower.element.style.left=x+'px';
+    this.zombies.slice().forEach(z=>{if(z.row===row&&z.alive&&Math.abs(x-z.x)<40)this.damageZombie(z,999999);});
+    if(x>1300){clearInterval(timer);mower.element.remove();}
+  },50);this.intervals.push(timer);
 };
 })();
