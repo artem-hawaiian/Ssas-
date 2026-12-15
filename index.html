@@ -238,8 +238,7 @@
             display: block;
         }
 
-        #menuOverlay:not(.drop-ready) .menu-content > *,
-        #menuOverlay:not(.drop-ready) .account-widget {
+        .drop-hidden {
             transform: translateY(-1000px) !important;
             opacity: 0 !important;
             pointer-events: none !important;
@@ -263,9 +262,8 @@
             }
         }
 
-        #menuOverlay.drop-ready .menu-content > *,
-        #menuOverlay.drop-ready .account-widget {
-            animation: spriteFallBounce 0.75s cubic-bezier(0.25, 0.8, 0.5, 1) backwards;
+        .drop-animate {
+            animation: spriteFallBounce 0.7s cubic-bezier(0.25, 0.8, 0.5, 1) forwards;
         }
 
         .account-widget {
@@ -1074,33 +1072,70 @@
     <script>
         (function () {
             'use strict';
+            let dropTimers = [];
+
+            function getDropTargets(menu) {
+                return [
+                    menu.querySelector('.account-widget'),
+                    menu.querySelector('#startBtn'),
+                    menu.querySelector('#shopBtn'),
+                    menu.querySelector('#shop2Btn'),
+                    menu.querySelector('#resetProgressBtn')
+                ].filter(Boolean);
+            }
+
+            function hideAllTargets(menu) {
+                dropTimers.forEach(clearTimeout);
+                dropTimers = [];
+                getDropTargets(menu).forEach(el => {
+                    el.classList.remove('drop-animate');
+                    el.classList.add('drop-hidden');
+                });
+            }
+
+            function dropOneByOne(menu) {
+                hideAllTargets(menu);
+                const targets = getDropTargets(menu);
+                targets.forEach((el, index) => {
+                    const t = setTimeout(() => {
+                        el.classList.remove('drop-hidden');
+                        el.classList.add('drop-animate');
+                    }, index * 320);
+                    dropTimers.push(t);
+                });
+            }
+
             function watchMenuOpen() {
                 const menu = document.getElementById('menuOverlay');
                 if (!menu) {
                     setTimeout(watchMenuOpen, 100);
                     return;
                 }
-                const triggerDrop = () => {
-                    if (menu.classList.contains('hidden')) {
-                        menu.classList.remove('drop-ready');
-                        return;
+
+                hideAllTargets(menu);
+                let wasHidden = menu.classList.contains('hidden');
+
+                const checkState = () => {
+                    const isHidden = menu.classList.contains('hidden');
+                    if (isHidden) {
+                        if (!wasHidden) {
+                            hideAllTargets(menu);
+                            wasHidden = true;
+                        }
+                    } else if (wasHidden) {
+                        wasHidden = false;
+                        setTimeout(() => dropOneByOne(menu), 80);
                     }
-                    if (menu.classList.contains('drop-ready')) return;
-
-                    const content = menu.querySelector('.menu-content');
-                    const items = content ? Array.from(content.children) : [];
-                    const acc = menu.querySelector('.account-widget');
-                    if (acc) items.unshift(acc);
-
-                    items.forEach((el, index) => {
-                        el.style.animationDelay = (index * 0.12) + 's';
-                    });
-                    menu.classList.add('drop-ready');
                 };
-                const observer = new MutationObserver(triggerDrop);
+
+                const observer = new MutationObserver(checkState);
                 observer.observe(menu, { attributes: true, attributeFilter: ['class', 'style'] });
-                triggerDrop();
+
+                if (!wasHidden) {
+                    setTimeout(() => dropOneByOne(menu), 80);
+                }
             }
+
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', watchMenuOpen);
             } else {
