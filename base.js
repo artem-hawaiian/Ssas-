@@ -1140,23 +1140,11 @@
         var _origReturn = proto.returnToMenu;
         if(typeof _origReturn === 'function'){
             proto.returnToMenu = function(){
+                var res;
                 try {
-                    if(this.plants){
-                        for(var r=0;r<this.rows;r++){
-                            if(!this.plants[r]) continue;
-                            for(var c=0;c<this.cols;c++){
-                                var p = this.plants[r][c];
-                                if(p && p.element && p.element.parentNode){
-                                    p.element.parentNode.removeChild(p.element);
-                                }
-                                this.plants[r][c] = null;
-                            }
-                        }
-                    }
-                    document.querySelectorAll('.cell.occupied').forEach(function(c){ c.classList.remove('occupied'); });
-                    document.querySelectorAll('.plant').forEach(function(p){ p.remove(); });
-                } catch(e) { console.error('clear plants error', e); }
-                var res = _origReturn.apply(this, arguments);
+                    res = _origReturn.apply(this, arguments);
+                } catch(e) { console.error('returnToMenu error', e); }
+
                 try {
                     var locOverlay = document.getElementById('locationsOverlay');
                     if(locOverlay) locOverlay.classList.remove('open');
@@ -1180,6 +1168,24 @@
                         try { window.Tutorial.refreshButtons(); } catch(e) {}
                     }
                 } catch(e) { console.error('menu restore error', e); }
+
+                try {
+                    if(this.plants){
+                        for(var r=0;r<this.rows;r++){
+                            if(!this.plants[r]) continue;
+                            for(var c=0;c<this.cols;c++){
+                                var p = this.plants[r][c];
+                                if(p && p.element && p.element.parentNode){
+                                    p.element.parentNode.removeChild(p.element);
+                                }
+                                this.plants[r][c] = null;
+                            }
+                        }
+                    }
+                    document.querySelectorAll('.cell.occupied').forEach(function(c){ c.classList.remove('occupied'); });
+                    document.querySelectorAll('.plant').forEach(function(p){ p.remove(); });
+                } catch(e) { console.error('clear plants error', e); }
+
                 return res;
             };
         }
