@@ -36,14 +36,14 @@ function ensureEndlessOverlays(){
     if(!killsOverlay){
         const kills = document.createElement('div'); kills.id = 'endlessKills';
         kills.style.cssText = 'position:absolute;bottom:14px;right:18px;z-index:2600;pointer-events:none;color:#fff;font:bold 26px Arial,sans-serif;text-shadow:0 0 8px #000,0 2px 4px #000;background:rgba(0,0,0,0.45);padding:6px 14px;border-radius:10px;border:2px solid rgba(255,255,255,0.35)';
-        kills.textContent = '💀 0';
+        kills.textContent = '0';
         gc.appendChild(kills);
         killsOverlay = kills;
     }
     if(!timeOverlay){
         const time = document.createElement('div'); time.id = 'endlessTime';
-        time.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2600;pointer-events:none;color:#fff;font:bold 28px Arial,sans-serif;text-shadow:0 0 8px #000,0 2px 4px #000;background:rgba(0,0,0,0.45);padding:6px 16px;border-radius:10px;border:2px solid rgba(255,255,255,0.35)';
-        time.textContent = '⏱ 00:00';
+        time.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-100%);z-index:2600;pointer-events:none;color:#fff;font:bold 28px Arial,sans-serif;text-shadow:0 0 8px #000,0 2px 4px #000;background:rgba(0,0,0,0.45);padding:6px 16px;border-radius:10px;border:2px solid rgba(255,255,255,0.35)';
+        time.textContent = '00:00';
         gc.appendChild(time);
         timeOverlay = time;
     }
