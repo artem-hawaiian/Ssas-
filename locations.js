@@ -70,6 +70,122 @@ function closeHawaiiOverlay(){
  if(ov) ov.style.display='none';
 }
 
+let hawaiiDayTimer = null;
+let hawaiiDayPhase = 0;
+let hawaiiDayOverlay = null;
+let hawaiiNight = false;
+
+function ensureHawaiiDayOverlay(){
+ if(hawaiiDayOverlay) return;
+ hawaiiDayOverlay = document.createElement('div');
+ hawaiiDayOverlay.id = 'hawaiiDayOverlay';
+ hawaiiDayOverlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1500;background:#000;opacity:0;transition:opacity 3s;';
+ document.getElementById('gameContainer').appendChild(hawaiiDayOverlay);
+}
+
+function startHawaiiDayCycle(){
+ stopHawaiiDayCycle();
+ ensureHawaiiDayOverlay();
+ hawaiiDayPhase = 0;
+ hawaiiNight = false;
+ if(hawaiiDayOverlay) hawaiiDayOverlay.style.opacity = 0;
+ hawaiiDayTimer = setInterval(() => {
+   const g = window.__game;
+   if(!g || !g.gameRunning || g.locationId !== 'loc2'){
+     stopHawaiiDayCycle();
+     return;
+   }
+   hawaiiDayPhase = (hawaiiDayPhase + 1) % 2;
+   hawaiiNight = hawaiiDayPhase === 1;
+   if(hawaiiDayOverlay) hawaiiDayOverlay.style.opacity = hawaiiNight ? 0.55 : 0;
+ }, 30000);
+}
+
+function stopHawaiiDayCycle(){
+ if(hawaiiDayTimer){ clearInterval(hawaiiDayTimer); hawaiiDayTimer = null; }
+ if(hawaiiDayOverlay) hawaiiDayOverlay.style.opacity = 0;
+ hawaiiNight = false;
+}
+
+function patchHawaiiGameplay(){
+ if(!window.Game || !window.Game.prototype) return;
+ if(window.Game.prototype.__hawaiiPatched) return;
+ window.Game.prototype.__hawaiiPatched = true;
+
+ const origSpawnSun = window.Game.prototype.spawnSun;
+ if(typeof origSpawnSun === 'function'){
+   window.Game.prototype.spawnSun = function(){
+     if(this.locationId === 'loc2' && hawaiiNight){
+       return;
+     }
+     return origSpawnSun.apply(this, arguments);
+   };
+ }
+
+ const origOnCell = window.Game.prototype.onCellClick;
+ if(typeof origOnCell === 'function'){
+   window.Game.prototype.onCellClick = function(cell){
+     if(this.locationId === 'loc2' && hawaiiNight){
+       const row = parseInt(cell.dataset.row, 10);
+       const col = parseInt(cell.dataset.col, 10);
+       if(this.plants[row][col]) return;
+       const cost = this.getPlantCost(this.selectedPlant);
+       if(this.sunCount < cost) return;
+       const plantedType = this.selectedPlant;
+       this.sunCount -= cost;
+       const bonus = (window.Account && window.Account.data && window.Account.data.upgrades && window.Account.data.upgrades.cooldown) || 0;
+       const reduction = Math.min(0.5, bonus * 0.05);
+       const cd = PLANT_COOLDOWNS[plantedType] * (1 - reduction) * 1.4;
+       this.plantCooldowns[plantedType] = Date.now() + cd;
+       this.updateSunDisplay();
+       this.audioManager.playSound('planting');
+       this.plantOnCell(row, col, plantedType);
+       this.selectedPlant = null;
+       this.dom.ghostPlant.style.display = 'none';
+       this.updateSeedButtons();
+       return;
+     }
+     return origOnCell.apply(this, arguments);
+   };
+ }
+
+ const origUpdateCooldown = window.Game.prototype.updateCooldownVisuals;
+ if(typeof origUpdateCooldown === 'function'){
+   window.Game.prototype.updateCooldownVisuals = function(){
+     const res = origUpdateCooldown.apply(this, arguments);
+     if(this.locationId === 'loc2' && hawaiiNight){
+       const now = Date.now();
+       const cooldowns = this.dom.cooldowns || {};
+       const bonus = (window.Account && window.Account.data && window.Account.data.upgrades && window.Account.data.upgrades.cooldown) || 0;
+       const reduction = Math.min(0.5, bonus * 0.05);
+       for (const type of ALL_PLANT_TYPES) {
+         const el = cooldowns[type];
+         if (!el) continue;
+         const total = PLANT_COOLDOWNS[type] * (1 - reduction) * 1.4;
+         const remaining = this.plantCooldowns[type] - now;
+         el.style.height = remaining > 0 ? ((remaining / total) * 100) + '%' : '0%';
+       }
+     }
+     return res;
+   };
+ }
+
+ const origSpawn = window.Game.prototype.spawnZombie;
+ if(typeof origSpawn === 'function'){
+   window.Game.prototype.spawnZombie = function(forcedRow){
+     const before = this.zombies.length;
+     const res = origSpawn.apply(this, arguments);
+     if(this.locationId === 'loc2' && hawaiiNight){
+       for(let i = before; i < this.zombies.length; i++){
+         const z = this.zombies[i];
+         if(z) z.speed *= 1.25;
+       }
+     }
+     return res;
+   };
+ }
+}
+
 function ensureUI(){
  if(document.getElementById('locationsOverlay'))return;
  const style=document.createElement('style');
@@ -359,7 +475,12 @@ function onLevelComplete(id,n){markLevelDone(id,n);}
 function applyLocationVisual(id){
  const old=document.getElementById('hawaiiOverlay');if(old)old.remove();
  const lawn=document.querySelector('.lawn-container');if(!lawn)return;
- if(id==='loc2'){const ov=document.createElement('div');ov.id='hawaiiOverlay';lawn.appendChild(ov);}
+ if(id==='loc2'){
+   const ov=document.createElement('div');ov.id='hawaiiOverlay';lawn.appendChild(ov);
+   startHawaiiDayCycle();
+ } else {
+   stopHawaiiDayCycle();
+ }
 }
 
 function patchStartGame(){
@@ -381,12 +502,15 @@ function patchStartGame(){
  };
 }
 
-window.Locations={open,showMenu:showLocations,isLocationUnlocked,isLevelUnlocked,markLevelDone,getZoneZombies,getCurrentLevel,onLevelComplete,applyLocationVisual,maybeShowEchpochmak,areTwoLocationsDone,openHawaiiOverlay,closeHawaiiOverlay,locations:LOCATIONS};
+window.Locations={open,showMenu:showLocations,isLocationUnlocked,isLevelUnlocked,markLevelDone,getZoneZombies,getCurrentLevel,onLevelComplete,applyLocationVisual,maybeShowEchpochmak,areTwoLocationsDone,openHawaiiOverlay,closeHawaiiOverlay,startHawaiiDayCycle,stopHawaiiDayCycle,locations:LOCATIONS};
 window.addEventListener('load',()=>{
  ensureUI();
  const start=document.getElementById('startBtn');
  if(start)start.alt='Локации';
  setTimeout(patchStartGame, 300);
  setTimeout(patchStartGame, 1000);
+ setTimeout(patchHawaiiGameplay, 300);
+ setTimeout(patchHawaiiGameplay, 1000);
+ setTimeout(patchHawaiiGameplay, 2500);
 });
 })();
