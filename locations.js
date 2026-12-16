@@ -40,6 +40,17 @@ function maybeShowEchpochmak(){
  }
 }
 
+function areTwoLocationsDone(){
+ const d=data();
+ if(!d||!d.locations)return false;
+ const loc1=d.locations['loc1'];
+ const loc2=d.locations['loc2'];
+ const l1=LOCATIONS.find(x=>x.id==='loc1');
+ const l2=LOCATIONS.find(x=>x.id==='loc2');
+ if(!l1||!l2)return false;
+ return (loc1&&loc1.levelsDone>=l1.levels)&&(loc2&&loc2.levelsDone>=l2.levels);
+}
+
 function ensureUI(){
  if(document.getElementById('locationsOverlay'))return;
  const style=document.createElement('style');
@@ -73,6 +84,11 @@ function ensureUI(){
  .level-btn{height:70px;width:70px;border:3px solid #44365f;border-radius:13px;font-size:24px;font-weight:bold;cursor:pointer;background:#7a58bd;color:white}
  .level-btn.done{background:#42a65c}
  .level-btn.locked{background:#999;color:#555;cursor:pointer}
+ .loc-endless-wrap{display:flex;justify-content:center;align-items:center;padding:16px 0}
+ .loc-endless-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent;border:none;cursor:pointer;padding:0;transition:transform 0.15s}
+ .loc-endless-btn:hover{transform:scale(1.05)}
+ .loc-endless-btn img{width:120px;height:120px;object-fit:contain;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.4))}
+ .loc-endless-btn span{margin-top:6px;font-size:14px;font-weight:900;color:#21150b;text-shadow:0 1px #fff;background:#eee4c3;border:2px solid #301a0c;border-radius:6px;padding:2px 10px}
  @media(max-width:650px){
    .loc-bank{right:16px;bottom:280px}
    .loc-grid{grid-template-columns:repeat(2,1fr);gap:12px}
@@ -81,6 +97,7 @@ function ensureUI(){
    .loc-slot-img{max-height:140px}
    .level-grid{grid-template-columns:repeat(5,52px);gap:8px}
    .level-btn{height:52px;width:52px;font-size:18px}
+   .loc-endless-btn img{width:90px;height:90px}
  }
  #hawaiiOverlay{position:absolute;inset:0;pointer-events:none;z-index:4;background:linear-gradient(135deg,rgba(164,69,190,.34),rgba(255,215,70,.30));mix-blend-mode:multiply}
  `;
@@ -122,6 +139,94 @@ function updateCoins(){
  if(el&&window.Account)el.textContent=window.Account.coins;
 }
 
+function makeRedIcon(src, cb){
+ const img=new Image();
+ img.crossOrigin='anonymous';
+ img.onload=()=>{
+   const c=document.createElement('canvas');
+   c.width=img.width;c.height=img.height;
+   const g=c.getContext('2d');
+   g.drawImage(img,0,0);
+   const data=g.getImageData(0,0,c.width,c.height);
+   for(let i=0;i<data.data.length;i+=4){
+     const r=data.data[i],gr=data.data[i+1],b=data.data[i+2];
+     const lum=0.299*r+0.587*gr+0.114*b;
+     data.data[i]=Math.min(255,lum*1.2+60);
+     data.data[i+1]=Math.max(0,lum*0.35);
+     data.data[i+2]=Math.max(0,lum*0.35);
+   }
+   g.putImageData(data,0,0);
+   cb(c.toDataURL('image/png'));
+ };
+ img.onerror=()=>cb(src);
+ img.src=src;
+}
+
+function addEndlessButton(bank, grid){
+ if(!areTwoLocationsDone())return;
+ const wrap=document.createElement('div');
+ wrap.className='loc-endless-wrap';
+ const btn=document.createElement('button');
+ btn.className='loc-endless-btn';
+ btn.id='locationsEndlessBtn';
+ btn.innerHTML='<img alt="Бесконечный режим"><span>Бесконечный режим</span>';
+ const img=btn.querySelector('img');
+ makeRedIcon('tutorial.gif', url=>{ img.src=url; });
+ btn.addEventListener('click', ()=>{
+   const d=data();
+   if(!d)return;
+   const allPlants=['peashooter','sunflower','ushlepok','egg','mina'];
+   const hasAll=d.purchasedPlants && allPlants.every(p=>d.purchasedPlants.includes(p));
+   if(!hasAll){
+     showEndlessConfirm();
+     return;
+   }
+   close();
+   if(window.Endless && window.Endless.start) window.Endless.start();
+ });
+ wrap.appendChild(btn);
+ bank.appendChild(wrap);
+}
+
+function showEndlessConfirm(){
+ let confirm=document.getElementById('endlessConfirm');
+ if(!confirm){
+   confirm=document.createElement('div');
+   confirm.id='endlessConfirm';
+   confirm.innerHTML=`
+     <div class="endless-dialog">
+       <p>Вы точно хотите пойти в бесконечный режим без всех растений?</p>
+       <div class="endless-dialog-btns">
+         <button id="endlessYes">Да</button>
+         <button id="endlessNo">Нет</button>
+       </div>
+     </div>
+   `;
+   const style=document.createElement('style');
+   style.textContent=`
+   #endlessConfirm{position:absolute;inset:0;z-index:6000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.75)}
+   #endlessConfirm.open{display:flex}
+   .endless-dialog{background:#fff;border:4px solid #000;border-radius:12px;padding:24px;max-width:90%;text-align:center;font-family:Arial,sans-serif}
+   .endless-dialog p{font-size:18px;font-weight:700;color:#111;margin-bottom:20px}
+   .endless-dialog-btns{display:flex;gap:16px;justify-content:center}
+   .endless-dialog-btns button{padding:10px 28px;font-size:16px;font-weight:900;border:3px solid #000;border-radius:8px;cursor:pointer}
+   #endlessYes{background:#8cd44a}
+   #endlessNo{background:#d40000;color:#fff}
+   `;
+   document.head.appendChild(style);
+   document.getElementById('gameContainer').appendChild(confirm);
+   document.getElementById('endlessYes').addEventListener('click', ()=>{
+     confirm.classList.remove('open');
+     close();
+     if(window.Endless && window.Endless.start) window.Endless.start();
+   });
+   document.getElementById('endlessNo').addEventListener('click', ()=>{
+     confirm.classList.remove('open');
+   });
+ }
+ confirm.classList.add('open');
+}
+
 function open(){
  ensureUI();
  showLocations();
@@ -156,6 +261,7 @@ function showLocations(){
    grid.appendChild(slot);
  });
  bank.appendChild(grid);
+ addEndlessButton(bank, grid);
  const zheka=document.getElementById('locationsZheka');
  if(zheka&&!zheka.dataset.bound){
    zheka.dataset.bound='1';
@@ -226,6 +332,6 @@ function applyLocationVisual(id){
  if(id==='loc2'){const ov=document.createElement('div');ov.id='hawaiiOverlay';lawn.appendChild(ov);}
 }
 
-window.Locations={open,showMenu:showLocations,isLocationUnlocked,isLevelUnlocked,markLevelDone,getZoneZombies,getCurrentLevel,onLevelComplete,applyLocationVisual,maybeShowEchpochmak,locations:LOCATIONS};
+window.Locations={open,showMenu:showLocations,isLocationUnlocked,isLevelUnlocked,markLevelDone,getZoneZombies,getCurrentLevel,onLevelComplete,applyLocationVisual,maybeShowEchpochmak,areTwoLocationsDone,locations:LOCATIONS};
 window.addEventListener('load',()=>{ensureUI();const start=document.getElementById('startBtn');if(start)start.alt='Локации';});
 })();
