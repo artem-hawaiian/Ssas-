@@ -2,8 +2,8 @@
 'use strict';
 const Game = window.Game, IMAGES = window.IMAGES;
 const TYPES = {
-  giga: { hp:3000, speed:0.40, bite:1000, scale:1.4, walk:IMAGES.giga, eat:IMAGES.giga_attack, coin:0.35 },
-  micro: { hp:130, speed:0.69, bite:15, scale:0.8, walk:IMAGES.micro, eat:IMAGES.micro_eat, coin:0.08 },
+  giga: { hp:3000, speed:0.33, bite:1000, scale:1.4, walk:IMAGES.giga, eat:IMAGES.giga_attack, coin:0.35 },
+  micro: { hp:60, speed:0.69, bite:15, scale:0.5, walk:IMAGES.micro, eat:IMAGES.micro_eat, coin:0.08 },
   kamikaze: { hp:500, speed:0.27, bite:50, scale:1, walk:IMAGES.kamikaze, eat:IMAGES.kamikaze, coin:0.10 }
 };
 function chooseType(game) {
@@ -11,11 +11,18 @@ function chooseType(game) {
     return window.__endlessForcedType;
   }
   const available = (window.Locations && game.locationId) ? window.Locations.getZoneZombies(game.locationId) : ['normal','cone'];
-  const roll = Math.random();
-  if (roll < 0.05) return available.includes('giga') ? 'giga' : 'normal';
-  if (roll < 0.25) return available.includes('micro') ? 'micro' : 'normal';
-  if (roll < 0.37) return available.includes('kamikaze') ? 'kamikaze' : 'normal';
-  if (roll < 0.65) return available.includes('cone') ? 'cone' : 'normal';
+  const isHawaii = game && game.locationId === 'loc2';
+  const level = game && game.levelNum ? game.levelNum : 1;
+  const gigaAllowed = available.includes('giga') && (!isHawaii || level >= 3);
+
+  if (gigaAllowed) {
+    if (isHawaii) return 'giga';
+    if (Math.random() < 0.05) return 'giga';
+  }
+  const r2 = Math.random();
+  if (r2 < 0.25) return available.includes('micro') ? 'micro' : 'normal';
+  if (r2 < 0.45) return available.includes('kamikaze') ? 'kamikaze' : 'normal';
+  if (r2 < 0.70) return available.includes('cone') ? 'cone' : 'normal';
   return 'normal';
 }
 Game.prototype.spawnZombie = function (forcedRow) {
@@ -74,7 +81,7 @@ Game.prototype.moveZombie = function(z) {
     if(z.x<0) {
       const mower=this.mowers.find(m=>m.row===z.row&&!m.used);
       if(mower) this.activateMower(z.row);
-      else { this.gameOver(); clearInterval(timer); }
+      else if(z.x < -this.cellWidth * 2) { this.gameOver(); clearInterval(timer); }
     }
   },50);
   this.intervals.push(timer);
