@@ -12,7 +12,6 @@ function data(){return window.Account&&window.Account.data;}
 function progress(id){const d=data();return d&&d.locations&&d.locations[id]||{levelsDone:0};}
 function isLocationUnlocked(id){
  const i=LOCATIONS.findIndex(x=>x.id===id);if(i===0)return true;
- const loc=LOCATIONS[i];if(!loc)return false;
  const prev=LOCATIONS[i-1];
  if(!prev)return false;
  return progress(prev.id).levelsDone>=prev.levels;
@@ -308,11 +307,12 @@ function showLevels(id){
  bank.innerHTML='';
  const grid=document.createElement('div');
  grid.className='level-grid';
- const wasLocked=LOCATIONS.find(x=>x.id===id).locked;
+ const wasLocked=loc.locked;
+ const doneCount=progress(id).levelsDone;
  for(let n=1;n<=loc.levels;n++){
-   const done=progress(id).levelsDone>=n,unlocked=isLevelUnlocked(id,n);
+   const done=doneCount>=n,unlocked=isLevelUnlocked(id,n);
    const btn=document.createElement('button');
-   const isMystery=wasLocked&&n===1;
+   const isMystery=wasLocked && doneCount===0 && n===1;
    if(isMystery){
      btn.className='level-btn mystery';
      btn.textContent='?';
