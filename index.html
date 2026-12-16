@@ -1573,7 +1573,7 @@
         if(gameOverEl){
             var goObs = new MutationObserver(function(){
                 if(!gameOverEl.classList.contains('hidden')){
-                    setTimeout(function(){ location.reload(); }, 4000);
+                    setTimeout(function(){ location.reload(); }, 1500);
                 }
             });
             goObs.observe(gameOverEl, { attributes: true, attributeFilter: ['class'] });
