@@ -2,11 +2,14 @@
 'use strict';
 const Game = window.Game, IMAGES = window.IMAGES;
 const TYPES = {
-  giga: { hp:3000, speed:0.33, bite:1000, scale:1.4, walk:IMAGES.giga, eat:IMAGES.giga_attack, coin:0.35 },
-  micro: { hp:60, speed:0.69, bite:15, scale:0.5, walk:IMAGES.micro, eat:IMAGES.micro_eat, coin:0.08 },
+  giga: { hp:3000, speed:0.40, bite:1000, scale:1.4, walk:IMAGES.giga, eat:IMAGES.giga_attack, coin:0.35 },
+  micro: { hp:130, speed:0.69, bite:15, scale:0.8, walk:IMAGES.micro, eat:IMAGES.micro_eat, coin:0.08 },
   kamikaze: { hp:500, speed:0.27, bite:50, scale:1, walk:IMAGES.kamikaze, eat:IMAGES.kamikaze, coin:0.10 }
 };
 function chooseType(game) {
+  if(game && game.locationId === 'endless' && window.__endlessForcedType) {
+    return window.__endlessForcedType;
+  }
   const available = (window.Locations && game.locationId) ? window.Locations.getZoneZombies(game.locationId) : ['normal','cone'];
   const roll = Math.random();
   if (roll < 0.05) return available.includes('giga') ? 'giga' : 'normal';
@@ -152,7 +155,7 @@ Game.prototype.activateMower = function(row) {
   const timer=setInterval(()=>{
     if(!this.gameRunning){clearInterval(timer);return;}
     x+=10;mower.element.style.left=x+'px';
-    this.zombies.slice().forEach(z=>{if(z.row===row&&z.alive&&Math.abs(x-z.x)<40)this.damageZombie(z,999999);});
+    this.zombies.slice().forEach(z=>{if(z.row===row&&z.alive&&z.x <= x + 40 && z.x >= x - 80)this.damageZombie(z,999999);});
     if(x>1300){clearInterval(timer);mower.element.remove();}
   },50);this.intervals.push(timer);
 };
