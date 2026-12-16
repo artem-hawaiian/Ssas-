@@ -861,7 +861,7 @@
             this.projectiles = [];
             this.suns.forEach(s => { if (s.parentNode) s.remove(); });
             this.suns = [];
-            document.querySelectorAll('.sun, .projectile, .zombie, .explosion, .particle, .plant').forEach(el => el.remove());
+            document.querySelectorAll('.sun, .projectile, .zombie, .explosion, .particle, .plant, .mower').forEach(el => el.remove());
             document.querySelectorAll('.cell.occupied').forEach(c => c.classList.remove('occupied'));
             try { this.createLawn(); } catch (e) {}
             try { this.createMowers(); } catch (e) {}
@@ -1137,59 +1137,6 @@
         if(!window.Game || !window.Game.prototype) return;
         var proto = window.Game.prototype;
 
-        var _origReturn = proto.returnToMenu;
-        if(typeof _origReturn === 'function'){
-            proto.returnToMenu = function(){
-                var res;
-                try {
-                    res = _origReturn.apply(this, arguments);
-                } catch(e) { console.error('returnToMenu error', e); }
-
-                try {
-                    var locOverlay = document.getElementById('locationsOverlay');
-                    if(locOverlay) locOverlay.classList.remove('open');
-                    var menu = document.getElementById('menuOverlay');
-                    if(menu){
-                        menu.classList.remove('hidden');
-                        menu.style.display = '';
-                        menu.style.pointerEvents = '';
-                        menu.style.visibility = '';
-                        menu.style.opacity = '';
-                    }
-                    var startBtn = document.getElementById('startBtn');
-                    var shopBtn = document.getElementById('shopBtn');
-                    var shop2Btn = document.getElementById('shop2Btn');
-                    if(startBtn) startBtn.style.display = 'block';
-                    if(shopBtn) shopBtn.style.display = 'block';
-                    var wins = (window.Account && window.Account.data && window.Account.data.totalWins) || 0;
-                    var hasEchpochmak = window.Account && window.Account.data && window.Account.data.purchasedPlants && window.Account.data.purchasedPlants.includes('echpochmak');
-                    if(shop2Btn && (wins >= 3 || hasEchpochmak)) shop2Btn.style.display = 'block';
-                    if(window.Tutorial && window.Tutorial.refreshButtons){
-                        try { window.Tutorial.refreshButtons(); } catch(e) {}
-                    }
-                } catch(e) { console.error('menu restore error', e); }
-
-                try {
-                    if(this.plants){
-                        for(var r=0;r<this.rows;r++){
-                            if(!this.plants[r]) continue;
-                            for(var c=0;c<this.cols;c++){
-                                var p = this.plants[r][c];
-                                if(p && p.element && p.element.parentNode){
-                                    p.element.parentNode.removeChild(p.element);
-                                }
-                                this.plants[r][c] = null;
-                            }
-                        }
-                    }
-                    document.querySelectorAll('.cell.occupied').forEach(function(c){ c.classList.remove('occupied'); });
-                    document.querySelectorAll('.plant').forEach(function(p){ p.remove(); });
-                } catch(e) { console.error('clear plants error', e); }
-
-                return res;
-            };
-        }
-
         var _origStart = proto.startGame;
         if(typeof _origStart === 'function'){
             proto.startGame = function(){
@@ -1202,7 +1149,9 @@
                             for(var c=0;c<this.cols;c++) this.plants[r][c] = null;
                         }
                     }
-                } catch(e) { console.error('clear plants on start error', e); }
+                    document.querySelectorAll('.mower').forEach(function(m){ m.remove(); });
+                    if(typeof this.createMowers === 'function') this.createMowers();
+                } catch(e) { console.error('startGame cleanup error', e); }
                 return _origStart.apply(this, arguments);
             };
         }
