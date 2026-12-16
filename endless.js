@@ -13,125 +13,58 @@ let fogTimer = 0;
 let fogCooldown = 20;
 let fogOverlay = null;
 let dayOverlay = null;
+let killsOverlay = null;
+let timeOverlay = null;
 let endlessInterval = null;
 let endlessSpawnTimer = null;
+let lastKilled = 0;
 
-function hasAllPlants(){
-    const d = window.Account && window.Account.data;
-    if(!d || !d.purchasedPlants) return false;
-    return ALL_PLANTS.every(p => d.purchasedPlants.includes(p));
-}
-
-function areTwoLocationsDone(){
-    const d = window.Account && window.Account.data;
-    if(!d || !d.locations) return false;
-    const loc1 = d.locations['loc1'];
-    const loc2 = d.locations['loc2'];
-    const l1 = window.Locations && window.Locations.locations.find(x=>x.id==='loc1');
-    const l2 = window.Locations && window.Locations.locations.find(x=>x.id==='loc2');
-    if(!l1 || !l2) return false;
-    return (loc1 && loc1.levelsDone >= l1.levels) && (loc2 && loc2.levelsDone >= l2.levels);
-}
-
-function makeRedIcon(src, cb){
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = img.width; c.height = img.height;
-        const g = c.getContext('2d');
-        g.drawImage(img, 0, 0);
-        const data = g.getImageData(0, 0, c.width, c.height);
-        for(let i = 0; i < data.data.length; i += 4){
-            const r = data.data[i], gr = data.data[i+1], b = data.data[i+2];
-            const lum = 0.299*r + 0.587*gr + 0.114*b;
-            const nr = Math.min(255, lum * 1.2 + 60);
-            const ng = Math.max(0, lum * 0.35);
-            const nb = Math.max(0, lum * 0.35);
-            data.data[i] = nr;
-            data.data[i+1] = ng;
-            data.data[i+2] = nb;
-        }
-        g.putImageData(data, 0, 0);
-        cb(c.toDataURL('image/png'));
-    };
-    img.onerror = () => cb(src);
-    img.src = src;
-}
-
-function ensureEndlessButton(){
-    if(document.getElementById('endlessBtn')) return;
-    const menuContent = document.querySelector('.menu-content');
-    if(!menuContent) return;
-
-    const style = document.createElement('style');
-    style.textContent = `
-    #endlessBtn{width:220px;max-width:70vw;cursor:pointer;margin-top:10px;display:none;position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:4600;}
-    #endlessConfirm{position:absolute;inset:0;z-index:6000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.75)}
-    #endlessConfirm.open{display:flex}
-    .endless-dialog{background:#fff;border:4px solid #000;border-radius:12px;padding:24px;max-width:90%;text-align:center;font-family:Arial,sans-serif}
-    .endless-dialog p{font-size:18px;font-weight:700;color:#111;margin-bottom:20px}
-    .endless-dialog-btns{display:flex;gap:16px;justify-content:center}
-    .endless-dialog-btns button{padding:10px 28px;font-size:16px;font-weight:900;border:3px solid #000;border-radius:8px;cursor:pointer}
-    #endlessYes{background:#8cd44a}
-    #endlessNo{background:#d40000;color:#fff}
-    #endlessFog{position:absolute;inset:0;pointer-events:none;z-index:2000;opacity:0;transition:opacity 2s;background:linear-gradient(180deg, rgba(160,160,160,0.75) 0%, rgba(120,120,120,0.55) 50%, rgba(90,90,90,0.75) 100%)}
-    #endlessDay{position:absolute;inset:0;pointer-events:none;z-index:1999;opacity:0;transition:opacity 3s;background:#000}
-    `;
-    document.head.appendChild(style);
-
-    const btn = document.createElement('img');
-    btn.id = 'endlessBtn';
-    btn.className = 'shop-btn';
-    btn.alt = 'Бесконечный режим';
-    makeRedIcon('tutorial.gif', url => { btn.src = url; });
-    btn.addEventListener('click', onEndlessClick);
-    document.getElementById('menuOverlay').appendChild(btn);
-
-    const confirm = document.createElement('div');
-    confirm.id = 'endlessConfirm';
-    confirm.innerHTML = `
-      <div class="endless-dialog">
-        <p>Вы точно хотите пойти в бесконечный режим без всех растений?</p>
-        <div class="endless-dialog-btns">
-          <button id="endlessYes">Да</button>
-          <button id="endlessNo">Нет</button>
-        </div>
-      </div>
-    `;
-    document.getElementById('gameContainer').appendChild(confirm);
-
-    const fog = document.createElement('div'); fog.id = 'endlessFog';
-    document.getElementById('gameContainer').appendChild(fog);
-    fogOverlay = fog;
-
-    const day = document.createElement('div'); day.id = 'endlessDay';
-    document.getElementById('gameContainer').appendChild(day);
-    dayOverlay = day;
-
-    document.getElementById('endlessYes').addEventListener('click', () => {
-        confirm.classList.remove('open');
-        startEndless();
-    });
-    document.getElementById('endlessNo').addEventListener('click', () => {
-        confirm.classList.remove('open');
-    });
-}
-
-function updateEndlessButton(){
-    ensureEndlessButton();
-    const btn = document.getElementById('endlessBtn');
-    if(!btn) return;
-    btn.style.display = areTwoLocationsDone() ? 'block' : 'none';
-}
-
-function onEndlessClick(){
-    if(!hasAllPlants()){
-        const confirm = document.getElementById('endlessConfirm');
-        if(confirm) confirm.classList.add('open');
-        return;
+function ensureEndlessOverlays(){
+    const gc = document.getElementById('gameContainer');
+    if(!fogOverlay){
+        const fog = document.createElement('div'); fog.id = 'endlessFog';
+        fog.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:2000;opacity:0;transition:opacity 2s;background:linear-gradient(180deg, rgba(160,160,160,0.75) 0%, rgba(120,120,120,0.55) 50%, rgba(90,90,90,0.75) 100%)';
+        gc.appendChild(fog);
+        fogOverlay = fog;
     }
-    startEndless();
+    if(!dayOverlay){
+        const day = document.createElement('div'); day.id = 'endlessDay';
+        day.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1999;opacity:0;transition:opacity 3s;background:#000';
+        gc.appendChild(day);
+        dayOverlay = day;
+    }
+    if(!killsOverlay){
+        const kills = document.createElement('div'); kills.id = 'endlessKills';
+        kills.style.cssText = 'position:absolute;bottom:14px;right:18px;z-index:2600;pointer-events:none;color:#fff;font:bold 26px Arial,sans-serif;text-shadow:0 0 8px #000,0 2px 4px #000;background:rgba(0,0,0,0.45);padding:6px 14px;border-radius:10px;border:2px solid rgba(255,255,255,0.35)';
+        kills.textContent = '💀 0';
+        gc.appendChild(kills);
+        killsOverlay = kills;
+    }
+    if(!timeOverlay){
+        const time = document.createElement('div'); time.id = 'endlessTime';
+        time.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2600;pointer-events:none;color:#fff;font:bold 28px Arial,sans-serif;text-shadow:0 0 8px #000,0 2px 4px #000;background:rgba(0,0,0,0.45);padding:6px 16px;border-radius:10px;border:2px solid rgba(255,255,255,0.35)';
+        time.textContent = '⏱ 00:00';
+        gc.appendChild(time);
+        timeOverlay = time;
+    }
+}
+
+function formatTime(sec){
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function hideEndlessHud(){
+    if(killsOverlay) killsOverlay.style.display = 'none';
+    if(timeOverlay) timeOverlay.style.display = 'none';
+    if(fogOverlay) fogOverlay.style.opacity = 0;
+    if(dayOverlay) dayOverlay.style.opacity = 0;
+}
+
+function showEndlessHud(){
+    if(killsOverlay) killsOverlay.style.display = 'block';
+    if(timeOverlay) timeOverlay.style.display = 'block';
 }
 
 function startEndless(){
@@ -144,6 +77,12 @@ function startEndless(){
     fogActive = false;
     fogTimer = 0;
     fogCooldown = 20;
+    lastKilled = 0;
+
+    ensureEndlessOverlays();
+    showEndlessHud();
+    if(killsOverlay) killsOverlay.textContent = '💀 0';
+    if(timeOverlay) timeOverlay.textContent = '⏱ 00:00';
 
     const menu = document.getElementById('menuOverlay');
     if(menu) menu.classList.add('hidden');
@@ -157,8 +96,22 @@ function startEndless(){
     g.startGame();
     if(g.audioManager && g.audioManager.musicEnabled) g.audioManager.playBackground();
 
+    if(g.dom && g.dom.progressContainer) g.dom.progressContainer.style.display = 'none';
+
     endlessInterval = setInterval(endlessTick, 1000);
     endlessSpawnTimer = setInterval(endlessSpawn, 1000);
+}
+
+function stopEndless(){
+    endlessActive = false;
+    if(endlessInterval){ clearInterval(endlessInterval); endlessInterval = null; }
+    if(endlessSpawnTimer){ clearInterval(endlessSpawnTimer); endlessSpawnTimer = null; }
+    hideEndlessHud();
+    const gc = document.getElementById('gameContainer');
+    if(gc){
+        const c = gc.querySelector('#gameOverScreen');
+        if(c) c.style.zIndex = '';
+    }
 }
 
 function endlessTick(){
@@ -193,6 +146,18 @@ function endlessTick(){
             dayOverlay.style.opacity = dayPhase === 1 ? 0.55 : 0;
         }
     }
+
+    if(timeOverlay) timeOverlay.textContent = '⏱ ' + formatTime(endlessTime);
+
+    const g = window.__game;
+    if(g){
+        const k = g.killedZombies || 0;
+        if(k !== lastKilled){
+            lastKilled = k;
+            if(killsOverlay) killsOverlay.textContent = '💀 ' + k;
+        }
+        if(g.dom && g.dom.progressContainer) g.dom.progressContainer.style.display = 'none';
+    }
 }
 
 function getEndlessZombieType(){
@@ -225,17 +190,59 @@ function spawnEndlessZombie(){
     window.__endlessForcedType = null;
 }
 
+function patchGameOver(){
+    if(!window.Game || !window.Game.prototype) return;
+    if(window.Game.prototype.__endlessPatched) return;
+    window.Game.prototype.__endlessPatched = true;
+    const origGameOver = window.Game.prototype.gameOver;
+    if(typeof origGameOver === 'function'){
+        window.Game.prototype.gameOver = function(){
+            if(this.locationId === 'endless'){
+                endlessActive = false;
+                if(endlessInterval){ clearInterval(endlessInterval); endlessInterval = null; }
+                if(endlessSpawnTimer){ clearInterval(endlessSpawnTimer); endlessSpawnTimer = null; }
+                hideEndlessHud();
+                this.gameRunning = false;
+                this.stopAllTimers();
+                if(this.audioManager){ this.audioManager.stopBackground(); this.audioManager.playSound('gameover'); }
+                if(this.dom.lawnContainer) this.dom.lawnContainer.style.display = 'none';
+                if(this.dom.topBar) this.dom.topBar.style.display = 'none';
+                if(this.dom.toolsPanel) this.dom.toolsPanel.style.display = 'none';
+                const go = this.dom.gameOverScreen;
+                if(go) go.classList.remove('hidden');
+                this._gameOverTimeout = setTimeout(() => {
+                    if(go && !go.classList.contains('hidden')){
+                        go.classList.add('hidden');
+                        this.returnToMenu();
+                    }
+                }, 4000);
+                return;
+            }
+            return origGameOver.apply(this, arguments);
+        };
+    }
+    const origReturn = window.Game.prototype.returnToMenu;
+    if(typeof origReturn === 'function'){
+        window.Game.prototype.returnToMenu = function(){
+            if(endlessActive || this.locationId === 'endless'){
+                stopEndless();
+            }
+            const res = origReturn.apply(this, arguments);
+            if(killsOverlay) killsOverlay.style.display = 'none';
+            if(timeOverlay) timeOverlay.style.display = 'none';
+            return res;
+        };
+    }
+}
+
 window.Endless = {
     start: startEndless,
-    updateButton: updateEndlessButton,
+    stop: stopEndless,
     isActive: () => endlessActive
 };
 
 window.addEventListener('load', () => {
-    setTimeout(updateEndlessButton, 800);
-    setTimeout(updateEndlessButton, 2000);
-    if(window.Account && typeof window.Account.on === 'function'){
-        window.Account.on(() => updateEndlessButton());
-    }
+    setTimeout(patchGameOver, 200);
+    setTimeout(patchGameOver, 800);
 });
 })();
