@@ -94,7 +94,6 @@ function ensureUI(){
  .loc-slot.locked{filter:grayscale(0.8);opacity:0.75}
  .loc-slot-img{width:100%;height:100%;max-height:280px;aspect-ratio:3/4;object-fit:contain;display:block;pointer-events:none}
  .loc-slot-tag{height:26px;display:flex;justify-content:center;align-items:center;gap:4px;font-size:15px;font-weight:900;color:#21150b;text-shadow:0 1px #fff;flex-shrink:0;background:#eee4c3;border:2px solid #301a0c;border-radius:6px;margin-top:4px;padding:0 12px}
- .loc-slot-mystery{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:120px;font-weight:900;color:#ff2222;text-shadow:0 0 20px #000,0 4px 8px #000;pointer-events:none;z-index:5;}
  .loc-zheka-col{position:absolute;right:0;bottom:0;z-index:3;width:600px;height:720px;max-width:50vw;max-height:90vh;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;pointer-events:auto}
  .loc-speech{position:relative;background:#ffffff;color:#2a2e3d;border:4px solid #66c4ce;border-radius:16px;padding:20px 24px;font-family:Arial,sans-serif;font-weight:600;font-size:17px;line-height:1.4;text-align:left;margin-bottom:20px;margin-right:20px;max-width:90%;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
  .loc-speech::after{content:"";position:absolute;bottom:-14px;right:40px;border-width:14px 14px 0;border-style:solid;border-color:#66c4ce transparent transparent transparent}
@@ -104,7 +103,6 @@ function ensureUI(){
  .level-btn{height:70px;width:70px;border:3px solid #44365f;border-radius:13px;font-size:24px;font-weight:bold;cursor:pointer;background:#7a58bd;color:white}
  .level-btn.done{background:#42a65c}
  .level-btn.locked{background:#999;color:#555;cursor:pointer}
- .level-btn.mystery{background:#d40000;color:#fff;border-color:#000;font-size:40px;}
  .loc-endless-wrap{display:flex;justify-content:center;align-items:center;padding:16px 0}
  .loc-endless-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent;border:none;cursor:pointer;padding:0;transition:transform 0.15s}
  .loc-endless-btn:hover{transform:scale(1.05)}
@@ -119,7 +117,6 @@ function ensureUI(){
    .level-grid{grid-template-columns:repeat(5,52px);gap:8px}
    .level-btn{height:52px;width:52px;font-size:18px}
    .loc-endless-btn img{width:90px;height:90px}
-   .loc-slot-mystery{font-size:80px}
  }
  #hawaiiOverlay{position:absolute;inset:0;pointer-events:none;z-index:4;background:linear-gradient(135deg,rgba(164,69,190,.34),rgba(255,215,70,.30));mix-blend-mode:multiply}
  `;
@@ -274,7 +271,6 @@ function showLocations(){
      html+='<div class="loc-slot-tag">'+loc.name+' '+done+'/'+loc.levels+'</div>';
    } else {
      html+='<div class="loc-slot-tag">Пройдено '+done+'/'+loc.levels+'</div>';
-     html+='<div class="loc-slot-mystery">?</div>';
    }
    slot.innerHTML=html;
    slot.onclick=()=>{
@@ -307,21 +303,14 @@ function showLevels(id){
  bank.innerHTML='';
  const grid=document.createElement('div');
  grid.className='level-grid';
- const wasLocked=loc.locked;
  const doneCount=progress(id).levelsDone;
  for(let n=1;n<=loc.levels;n++){
    const done=doneCount>=n,unlocked=isLevelUnlocked(id,n);
    const btn=document.createElement('button');
-   const isMystery=wasLocked && doneCount===0 && n===1;
-   if(isMystery){
-     btn.className='level-btn mystery';
-     btn.textContent='?';
-   } else {
-     btn.className='level-btn'+(done?' done':unlocked?'':' locked');
-     btn.textContent=n;
-   }
+   btn.className='level-btn'+(done?' done':unlocked?'':' locked');
+   btn.textContent=n;
    btn.onclick=()=>{
-     if(isMystery){
+     if(loc.locked){
        openHawaiiOverlay();
        return;
      }
@@ -373,6 +362,31 @@ function applyLocationVisual(id){
  if(id==='loc2'){const ov=document.createElement('div');ov.id='hawaiiOverlay';lawn.appendChild(ov);}
 }
 
+function patchStartGame(){
+ if(!window.Game || !window.Game.prototype) return;
+ if(window.Game.prototype.__locPatched) return;
+ window.Game.prototype.__locPatched = true;
+ const origStart = window.Game.prototype.startGame;
+ if(typeof origStart !== 'function') return;
+ window.Game.prototype.startGame = function(){
+   const campaign = window.Locations && window.Locations.getCurrentLevel && window.Locations.getCurrentLevel();
+   if(campaign){
+     const loc = LOCATIONS.find(x => x.id === campaign.locId);
+     if(loc && loc.locked){
+       openHawaiiOverlay();
+       return;
+     }
+   }
+   return origStart.apply(this, arguments);
+ };
+}
+
 window.Locations={open,showMenu:showLocations,isLocationUnlocked,isLevelUnlocked,markLevelDone,getZoneZombies,getCurrentLevel,onLevelComplete,applyLocationVisual,maybeShowEchpochmak,areTwoLocationsDone,openHawaiiOverlay,closeHawaiiOverlay,locations:LOCATIONS};
-window.addEventListener('load',()=>{ensureUI();const start=document.getElementById('startBtn');if(start)start.alt='Локации';});
+window.addEventListener('load',()=>{
+ ensureUI();
+ const start=document.getElementById('startBtn');
+ if(start)start.alt='Локации';
+ setTimeout(patchStartGame, 300);
+ setTimeout(patchStartGame, 1000);
+});
 })();
