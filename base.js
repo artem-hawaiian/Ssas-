@@ -1137,22 +1137,25 @@
         if(!window.Game || !window.Game.prototype) return;
         var proto = window.Game.prototype;
 
-        var _origStart = proto.startGame;
-        if(typeof _origStart === 'function'){
-            proto.startGame = function(){
+        var _origWin = proto.winGame;
+        if(typeof _origWin === 'function'){
+            proto.winGame = function(){
+                var res = _origWin.apply(this, arguments);
                 try {
-                    document.querySelectorAll('.plant').forEach(function(p){ p.remove(); });
-                    document.querySelectorAll('.cell.occupied').forEach(function(c){ c.classList.remove('occupied'); });
-                    if(this.plants){
-                        for(var r=0;r<this.rows;r++){
-                            if(!this.plants[r]) continue;
-                            for(var c=0;c<this.cols;c++) this.plants[r][c] = null;
-                        }
-                    }
-                    document.querySelectorAll('.mower').forEach(function(m){ m.remove(); });
-                    if(typeof this.createMowers === 'function') this.createMowers();
-                } catch(e) { console.error('startGame cleanup error', e); }
-                return _origStart.apply(this, arguments);
+                    setTimeout(function(){ location.reload(); }, 1500);
+                } catch(e) {}
+                return res;
+            };
+        }
+
+        var _origOver = proto.gameOver;
+        if(typeof _origOver === 'function'){
+            proto.gameOver = function(){
+                var res = _origOver.apply(this, arguments);
+                try {
+                    setTimeout(function(){ location.reload(); }, 1500);
+                } catch(e) {}
+                return res;
             };
         }
     })();
