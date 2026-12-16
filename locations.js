@@ -2,7 +2,7 @@
 'use strict';
 const LOCATIONS=[
  {id:'loc1',name:'Лужайка',icon:'tutorial.gif',levels:3,zombies:['normal','cone'],locked:false},
- {id:'loc2',name:'Гавайи',icon:'hawaii.gif',levels:5,zombies:['normal','cone','micro','kamikaze'],locked:false},
+ {id:'loc2',name:'Гавайи',icon:'hawaii.gif',levels:5,zombies:['normal','cone','micro','kamikaze','giga'],locked:false},
  {id:'loc3',name:'Локация 3',icon:'Lolk.gif',levels:5,zombies:['normal','cone','micro','kamikaze'],locked:true},
  {id:'loc4',name:'Локация 4',icon:'Lolk.gif',levels:5,zombies:['normal','cone','micro','kamikaze','giga'],locked:true},
  {id:'loc5',name:'Локация 5',icon:'Lolk.gif',levels:5,zombies:['normal','cone','micro','kamikaze','giga'],locked:true}
