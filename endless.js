@@ -35,14 +35,14 @@ function ensureEndlessOverlays(){
     }
     if(!killsOverlay){
         const kills = document.createElement('div'); kills.id = 'endlessKills';
-        kills.style.cssText = 'position:absolute;bottom:14px;right:18px;z-index:2600;pointer-events:none;color:#fff;font:bold 26px Arial,sans-serif;text-shadow:0 0 8px #000,0 2px 4px #000;background:rgba(0,0,0,0.45);padding:6px 14px;border-radius:10px;border:2px solid rgba(255,255,255,0.35)';
-        kills.textContent = '0';
+        kills.style.cssText = 'position:absolute;bottom:14px;right:18px;z-index:2600;pointer-events:none;display:flex;align-items:center;gap:8px;color:#fff;font:bold 26px Arial,sans-serif;text-shadow:0 0 8px #000,0 2px 4px #000;';
+        kills.innerHTML = '<img src="loil.png" alt="" style="width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 0 6px #000);"><span id="endlessKillsText">0</span>';
         gc.appendChild(kills);
         killsOverlay = kills;
     }
     if(!timeOverlay){
         const time = document.createElement('div'); time.id = 'endlessTime';
-        time.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-100%);z-index:2600;pointer-events:none;color:#fff;font:bold 28px Arial,sans-serif;text-shadow:0 0 8px #000,0 2px 4px #000;background:rgba(0,0,0,0.45);padding:6px 16px;border-radius:10px;border:2px solid rgba(255,255,255,0.35)';
+        time.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2600;pointer-events:none;color:#fff;font:bold 28px Arial,sans-serif;text-shadow:0 0 8px #000,0 2px 4px #000;';
         time.textContent = '00:00';
         gc.appendChild(time);
         timeOverlay = time;
@@ -63,7 +63,7 @@ function hideEndlessHud(){
 }
 
 function showEndlessHud(){
-    if(killsOverlay) killsOverlay.style.display = 'block';
+    if(killsOverlay) killsOverlay.style.display = 'flex';
     if(timeOverlay) timeOverlay.style.display = 'block';
 }
 
@@ -81,8 +81,9 @@ function startEndless(){
 
     ensureEndlessOverlays();
     showEndlessHud();
-    if(killsOverlay) killsOverlay.textContent = '💀 0';
-    if(timeOverlay) timeOverlay.textContent = '⏱ 00:00';
+    const kt = document.getElementById('endlessKillsText');
+    if(kt) kt.textContent = '0';
+    if(timeOverlay) timeOverlay.textContent = '00:00';
 
     const menu = document.getElementById('menuOverlay');
     if(menu) menu.classList.add('hidden');
@@ -107,11 +108,6 @@ function stopEndless(){
     if(endlessInterval){ clearInterval(endlessInterval); endlessInterval = null; }
     if(endlessSpawnTimer){ clearInterval(endlessSpawnTimer); endlessSpawnTimer = null; }
     hideEndlessHud();
-    const gc = document.getElementById('gameContainer');
-    if(gc){
-        const c = gc.querySelector('#gameOverScreen');
-        if(c) c.style.zIndex = '';
-    }
 }
 
 function endlessTick(){
@@ -147,14 +143,15 @@ function endlessTick(){
         }
     }
 
-    if(timeOverlay) timeOverlay.textContent = '⏱ ' + formatTime(endlessTime);
+    if(timeOverlay) timeOverlay.textContent = formatTime(endlessTime);
 
     const g = window.__game;
     if(g){
         const k = g.killedZombies || 0;
         if(k !== lastKilled){
             lastKilled = k;
-            if(killsOverlay) killsOverlay.textContent = '💀 ' + k;
+            const kt = document.getElementById('endlessKillsText');
+            if(kt) kt.textContent = k;
         }
         if(g.dom && g.dom.progressContainer) g.dom.progressContainer.style.display = 'none';
     }
