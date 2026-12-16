@@ -861,7 +861,8 @@
             this.projectiles = [];
             this.suns.forEach(s => { if (s.parentNode) s.remove(); });
             this.suns = [];
-            document.querySelectorAll('.sun, .projectile, .zombie, .explosion, .particle').forEach(el => el.remove());
+            document.querySelectorAll('.sun, .projectile, .zombie, .explosion, .particle, .plant').forEach(el => el.remove());
+            document.querySelectorAll('.cell.occupied').forEach(c => c.classList.remove('occupied'));
             try { this.createLawn(); } catch (e) {}
             try { this.createMowers(); } catch (e) {}
             try { this.renderSeedBank(); } catch (e) {}
@@ -907,7 +908,8 @@
             if (this.dom.progressContainer) this.dom.progressContainer.style.display = 'none';
             const go = this.dom.gameOverScreen;
             if (go) go.classList.add('hidden');
-            document.querySelectorAll('.zombie, .projectile, .sun, .explosion, .particle, .mower').forEach(el => el.remove());
+            document.querySelectorAll('.zombie, .projectile, .sun, .explosion, .particle, .mower, .plant').forEach(el => el.remove());
+            document.querySelectorAll('.cell.occupied').forEach(c => c.classList.remove('occupied'));
             const headEls = this.dom.gameContainer.querySelectorAll('img[data-win-head]');
             headEls.forEach(el => el.remove());
             try { this.resetField(); } catch (e) { console.error('resetField error', e); }
@@ -1133,33 +1135,46 @@
     (function(){
         'use strict';
         if(!window.Game || !window.Game.prototype) return;
-        var _origReturnToMenu = window.Game.prototype.returnToMenu;
-        if(typeof _origReturnToMenu !== 'function') return;
-        window.Game.prototype.returnToMenu = function(){
-            try { _origReturnToMenu.call(this); } catch(e) { console.error('returnToMenu error', e); }
-            try {
-                var locOverlay = document.getElementById('locationsOverlay');
-                if(locOverlay) locOverlay.classList.remove('open');
-                var menu = document.getElementById('menuOverlay');
-                if(menu){
-                    menu.classList.remove('hidden');
-                    menu.style.display = '';
-                    menu.style.pointerEvents = '';
-                    menu.style.visibility = '';
-                    menu.style.opacity = '';
-                }
-                var startBtn = document.getElementById('startBtn');
-                var shopBtn = document.getElementById('shopBtn');
-                var shop2Btn = document.getElementById('shop2Btn');
-                if(startBtn) startBtn.style.display = 'block';
-                if(shopBtn) shopBtn.style.display = 'block';
-                var wins = (window.Account && window.Account.data && window.Account.data.totalWins) || 0;
-                var hasEchpochmak = window.Account && window.Account.data && window.Account.data.purchasedPlants && window.Account.data.purchasedPlants.includes('echpochmak');
-                if(shop2Btn && (wins >= 3 || hasEchpochmak)) shop2Btn.style.display = 'block';
-                if(window.Tutorial && window.Tutorial.refreshButtons){
-                    try { window.Tutorial.refreshButtons(); } catch(e) {}
-                }
-            } catch(e) { console.error('patch returnToMenu error', e); }
-        };
+        var proto = window.Game.prototype;
+
+        var _origReturn = proto.returnToMenu;
+        if(typeof _origReturn === 'function'){
+            proto.returnToMenu = function(){
+                try {
+                    if(this.plants){
+                        for(var r=0;r<this.rows;r++){
+                            if(!this.plants[r]) continue;
+                            for(var c=0;c<this.cols;c++){
+                                var p = this.plants[r][c];
+                                if(p && p.element && p.element.parentNode){
+                                    p.element.parentNode.removeChild(p.element);
+                                }
+                                this.plants[r][c] = null;
+                            }
+                        }
+                    }
+                    document.querySelectorAll('.cell.occupied').forEach(function(c){ c.classList.remove('occupied'); });
+                    document.querySelectorAll('.plant').forEach(function(p){ p.remove(); });
+                } catch(e) { console.error('clear plants error', e); }
+                return _origReturn.apply(this, arguments);
+            };
+        }
+
+        var _origStart = proto.startGame;
+        if(typeof _origStart === 'function'){
+            proto.startGame = function(){
+                try {
+                    document.querySelectorAll('.plant').forEach(function(p){ p.remove(); });
+                    document.querySelectorAll('.cell.occupied').forEach(function(c){ c.classList.remove('occupied'); });
+                    if(this.plants){
+                        for(var r=0;r<this.rows;r++){
+                            if(!this.plants[r]) continue;
+                            for(var c=0;c<this.cols;c++) this.plants[r][c] = null;
+                        }
+                    }
+                } catch(e) { console.error('clear plants on start error', e); }
+                return _origStart.apply(this, arguments);
+            };
+        }
     })();
 })();
