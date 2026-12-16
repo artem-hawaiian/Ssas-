@@ -1156,7 +1156,31 @@
                     document.querySelectorAll('.cell.occupied').forEach(function(c){ c.classList.remove('occupied'); });
                     document.querySelectorAll('.plant').forEach(function(p){ p.remove(); });
                 } catch(e) { console.error('clear plants error', e); }
-                return _origReturn.apply(this, arguments);
+                var res = _origReturn.apply(this, arguments);
+                try {
+                    var locOverlay = document.getElementById('locationsOverlay');
+                    if(locOverlay) locOverlay.classList.remove('open');
+                    var menu = document.getElementById('menuOverlay');
+                    if(menu){
+                        menu.classList.remove('hidden');
+                        menu.style.display = '';
+                        menu.style.pointerEvents = '';
+                        menu.style.visibility = '';
+                        menu.style.opacity = '';
+                    }
+                    var startBtn = document.getElementById('startBtn');
+                    var shopBtn = document.getElementById('shopBtn');
+                    var shop2Btn = document.getElementById('shop2Btn');
+                    if(startBtn) startBtn.style.display = 'block';
+                    if(shopBtn) shopBtn.style.display = 'block';
+                    var wins = (window.Account && window.Account.data && window.Account.data.totalWins) || 0;
+                    var hasEchpochmak = window.Account && window.Account.data && window.Account.data.purchasedPlants && window.Account.data.purchasedPlants.includes('echpochmak');
+                    if(shop2Btn && (wins >= 3 || hasEchpochmak)) shop2Btn.style.display = 'block';
+                    if(window.Tutorial && window.Tutorial.refreshButtons){
+                        try { window.Tutorial.refreshButtons(); } catch(e) {}
+                    }
+                } catch(e) { console.error('menu restore error', e); }
+                return res;
             };
         }
 
