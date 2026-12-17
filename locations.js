@@ -175,6 +175,14 @@ async function importCustomZipFile(file){
  }
  const mapZombieTypes=Array.from(new Set(gridZombies.map(z=>z.type)));
 
+ let spawnTypes;
+ if(Array.isArray(settings.spawnTypes)){
+   spawnTypes=settings.spawnTypes.filter(t=>typeof t==='string');
+ } else {
+   spawnTypes=mapZombieTypes.slice();
+ }
+ if(spawnTypes.length===0) spawnTypes=['normal','cone'];
+
  let totalZombies=settings.totalZombies;
  if(totalZombies==null||totalZombies<0) totalZombies=gridZombies.length;
  if(gridZombies.length>0 && totalZombies<gridZombies.length) totalZombies=gridZombies.length;
@@ -188,6 +196,7 @@ async function importCustomZipFile(file){
    grid,
    gridZombies,
    mapZombieTypes,
+   spawnTypes,
    totalZombies,
    spawnZombies,
    iconData:null, grassData:null, musicData:null
@@ -278,7 +287,14 @@ function startCustomLevel(lv){
    g.totalZombies=total;
    g.mainWaveZombies=total;
 
-   const spawnTypes=(lv.mapZombieTypes&&lv.mapZombieTypes.length>0)?lv.mapZombieTypes.slice():['normal','cone'];
+   let spawnTypes;
+   if(Array.isArray(lv.spawnTypes)&&lv.spawnTypes.length>0){
+     spawnTypes=lv.spawnTypes.slice();
+   } else if(lv.mapZombieTypes&&lv.mapZombieTypes.length>0){
+     spawnTypes=lv.mapZombieTypes.slice();
+   } else {
+     spawnTypes=['normal','cone'];
+   }
    g.__customSpawnTypes=spawnTypes;
 
    const spawnNext=()=>{
