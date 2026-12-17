@@ -222,12 +222,29 @@ function startCustomLevel(lv){
  const locOverlay=document.getElementById('locationsOverlay');if(locOverlay)locOverlay.classList.remove('open');
  const menu=document.getElementById('menuOverlay');if(menu)menu.classList.add('hidden');
  const g=window.__game;if(!g)return;
- window.__customLevel=lv;window.__customGridZombies=[];
- g.locationId='custom';g.levelNum=1;
+ window.__customLevel=lv;
+ window.__customGridZombies=[];
+
+ g.locationId='custom';
+ g.levelNum=1;
  g.startGame();
- if(g.audioManager&&g.audioManager.musicEnabled)g.audioManager.playBackground();
+
+ if(g.spawnTimeout){ clearTimeout(g.spawnTimeout); g.spawnTimeout=null; }
+ g.spawnedZombies=0;
+
  applyCustomVisuals(lv);
  applyCustomGrid(lv);
+
+ const spawnNext=()=>{
+   if(!g.gameRunning)return;
+   if(g.spawnedZombies>=g.mainWaveZombies)return;
+   g.spawnZombie();
+   g.spawnedZombies++;
+   g.spawnTimeout=setTimeout(spawnNext, 2500 + Math.random()*3000);
+ };
+ g.spawnTimeout=setTimeout(spawnNext, 5000);
+
+ if(g.audioManager&&g.audioManager.musicEnabled)g.audioManager.playBackground();
 }
 
 function applyCustomVisuals(lv){
