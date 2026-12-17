@@ -10,6 +10,22 @@ function chooseType(game) {
   if(game && game.locationId === 'endless' && window.__endlessForcedType) {
     return window.__endlessForcedType;
   }
+  if(game && game.locationId === 'custom'){
+    if(window.__customGridZombies && window.__customGridZombies.length){
+      const z = window.__customGridZombies.shift();
+      if(z && z.type) return z.type;
+    }
+    const lv = window.__customLevel;
+    if(lv && lv.settings && lv.settings.zombieCounts){
+      const c = lv.settings.zombieCounts;
+      const pool = [];
+      for(const k of Object.keys(c)){
+        for(let i=0;i<(c[k]||0);i++) pool.push(k);
+      }
+      if(pool.length) return pool[Math.floor(Math.random()*pool.length)];
+    }
+    return 'normal';
+  }
   const available = (window.Locations && game.locationId) ? window.Locations.getZoneZombies(game.locationId) : ['normal','cone'];
   const isHawaii = game && game.locationId === 'loc2';
   const level = game && game.levelNum ? game.levelNum : 1;
