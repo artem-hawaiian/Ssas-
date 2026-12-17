@@ -163,6 +163,7 @@ async function importCustomZipFile(file){
  const id='lvl_'+Date.now();
  const settings=data.settings||{};
  const grid=data.grid||[];
+ const spawnZombies=settings.spawnZombies!==false;
 
  const gridZombies=[];
  for(let r=0;r<grid.length;r++){
@@ -188,6 +189,7 @@ async function importCustomZipFile(file){
    gridZombies,
    mapZombieTypes,
    totalZombies,
+   spawnZombies,
    iconData:null, grassData:null, musicData:null
  };
 
@@ -265,24 +267,32 @@ function startCustomLevel(lv){
  applyCustomVisuals(lv);
  applyCustomGrid(lv);
 
- const total=(lv.totalZombies!=null&&lv.totalZombies>0)?lv.totalZombies:(lv.gridZombies?lv.gridZombies.length:10);
- g.totalZombies=total;
- g.mainWaveZombies=total;
+ const spawnEnabled=lv.spawnZombies!==false;
 
- const spawnTypes=(lv.mapZombieTypes&&lv.mapZombieTypes.length>0)?lv.mapZombieTypes.slice():['normal','cone'];
- g.__customSpawnTypes=spawnTypes;
+ if(!spawnEnabled){
+   g.totalZombies=0;
+   g.mainWaveZombies=0;
+   if(g.spawnTimeout){clearTimeout(g.spawnTimeout);g.spawnTimeout=null;}
+ } else {
+   const total=(lv.totalZombies!=null&&lv.totalZombies>0)?lv.totalZombies:(lv.gridZombies?lv.gridZombies.length:10);
+   g.totalZombies=total;
+   g.mainWaveZombies=total;
 
- const spawnNext=()=>{
-   if(!g.gameRunning)return;
-   if(g.spawnedZombies>=g.mainWaveZombies)return;
-   const t=spawnTypes[Math.floor(Math.random()*spawnTypes.length)];
-   if(typeof g.spawnZombie==='function'){
-     try{g.spawnZombie(t);}catch(e){g.spawnZombie();}
-   }
-   g.spawnedZombies++;
-   g.spawnTimeout=setTimeout(spawnNext,2500+Math.random()*3000);
- };
- g.spawnTimeout=setTimeout(spawnNext,5000);
+   const spawnTypes=(lv.mapZombieTypes&&lv.mapZombieTypes.length>0)?lv.mapZombieTypes.slice():['normal','cone'];
+   g.__customSpawnTypes=spawnTypes;
+
+   const spawnNext=()=>{
+     if(!g.gameRunning)return;
+     if(g.spawnedZombies>=g.mainWaveZombies)return;
+     const t=spawnTypes[Math.floor(Math.random()*spawnTypes.length)];
+     if(typeof g.spawnZombie==='function'){
+       try{g.spawnZombie(t);}catch(e){g.spawnZombie();}
+     }
+     g.spawnedZombies++;
+     g.spawnTimeout=setTimeout(spawnNext,2500+Math.random()*3000);
+   };
+   g.spawnTimeout=setTimeout(spawnNext,5000);
+ }
 
  if(g.audioManager&&g.audioManager.musicEnabled)g.audioManager.playBackground();
 }
