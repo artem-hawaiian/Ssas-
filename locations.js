@@ -78,7 +78,6 @@ function patchHawaiiGameplay(){
  if(!window.Game||!window.Game.prototype)return;
  if(window.Game.prototype.__hawaiiPatched)return;
  window.Game.prototype.__hawaiiPatched=true;
-
  const origSpawnSun=window.Game.prototype.spawnSun;
  if(typeof origSpawnSun==='function'){
    window.Game.prototype.spawnSun=function(){if(this.locationId==='loc2'&&hawaiiNight)return;return origSpawnSun.apply(this,arguments);};
@@ -130,7 +129,7 @@ function patchHawaiiGameplay(){
  }
 }
 
-/* ===== Кастомные уровни из ZIP-папки ===== */
+/* ===== Кастомные уровни ===== */
 const CUSTOM_DB_NAME='PvM_custom_levels',CUSTOM_STORE='levels';
 function openCustomDB(){
  return new Promise((resolve,reject)=>{
@@ -182,30 +181,37 @@ function ensureCustomStyles(){
  if(document.getElementById('customLevelsStyles'))return;
  const s=document.createElement('style');s.id='customLevelsStyles';
  s.textContent=`
- .cl-wrap{position:absolute;left:16px;right:16px;bottom:16px;z-index:4700;display:flex;gap:12px;flex-wrap:wrap;pointer-events:auto}
- .cl-card{position:relative;display:flex;flex-direction:column;align-items:center;background:#fff;border:3px solid #0d1528;border-radius:10px;padding:6px;cursor:pointer;width:110px;box-shadow:0 4px 10px rgba(0,0,0,.4)}
- .cl-card img{width:96px;height:96px;object-fit:contain;border-radius:6px}
- .cl-card .cl-name{font:900 12px Arial,sans-serif;color:#0d1528;text-align:center;margin-top:4px;word-break:break-word;line-height:1.1}
- .cl-card .cl-del{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;background:#d40000;color:#fff;font:900 14px Arial;border:2px solid #000;display:flex;align-items:center;justify-content:center}
- #customLevelsImportBtn{position:absolute;right:16px;top:70px;z-index:4750;background:#3a3e44;color:#fff;border:2px solid #000;border-radius:8px;padding:8px 12px;font:900 12px Arial,sans-serif;cursor:pointer}
+ #customLevelsRow{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:center;padding:16px 0}
+ .cl-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:transparent;border:none;cursor:pointer;width:200px;height:260px}
+ .cl-slot:hover{filter:brightness(1.06)}
+ .cl-slot img{width:160px;height:160px;object-fit:contain;display:block}
+ .cl-slot .loc-slot-tag{margin-top:6px}
+ .cl-slot .cl-del{position:absolute;top:0;right:0;width:26px;height:26px;border-radius:50%;background:#d40000;color:#fff;font:900 16px Arial;border:2px solid #000;display:flex;align-items:center;justify-content:center;z-index:2}
+ #customLevelsImportBtn{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4750;background:#3a3e44;color:#fff;border:2px solid #000;border-radius:8px;padding:8px 16px;font:900 13px Arial,sans-serif;cursor:pointer;box-shadow:0 3px 0 #000}
  `;
  document.head.appendChild(s);
 }
+
 async function renderCustomLevels(){
  ensureCustomStyles();
- const loc=document.getElementById('locationsOverlay');if(!loc)return;
- let wrap=document.getElementById('customLevelsWrap');
- if(!wrap){wrap=document.createElement('div');wrap.id='customLevelsWrap';wrap.className='cl-wrap';loc.appendChild(wrap);}
- const levels=await customDbAll();wrap.innerHTML='';
+ const bank=document.getElementById('locationsBank');if(!bank)return;
+ let row=document.getElementById('customLevelsRow');
+ if(!row){
+   row=document.createElement('div');row.id='customLevelsRow';bank.appendChild(row);
+ }
+ row.innerHTML='';
+ const levels=await customDbAll();
  levels.forEach(lv=>{
-   const card=document.createElement('div');card.className='cl-card';
+   const slot=document.createElement('div');
+   slot.className='cl-slot';
    const icon=lv.iconData||'loil.png';
-   card.innerHTML='<img src="'+icon+'" alt=""><div class="cl-name">'+(lv.title||'Кастомный уровень')+'</div><div class="cl-del">×</div>';
-   card.addEventListener('click',e=>{if(e.target.classList.contains('cl-del'))return;startCustomLevel(lv);});
-   card.querySelector('.cl-del').addEventListener('click',async e=>{e.stopPropagation();await customDbDel(lv.id);renderCustomLevels();});
-   wrap.appendChild(card);
+   slot.innerHTML='<div class="cl-del">×</div><img src="'+icon+'" alt=""><div class="loc-slot-tag">'+(lv.title||'Кастомный уровень')+'</div>';
+   slot.addEventListener('click',e=>{if(e.target.classList.contains('cl-del'))return;startCustomLevel(lv);});
+   slot.querySelector('.cl-del').addEventListener('click',async e=>{e.stopPropagation();await customDbDel(lv.id);renderCustomLevels();});
+   row.appendChild(slot);
  });
 }
+
 function ensureCustomImportButton(){
  ensureCustomStyles();
  const loc=document.getElementById('locationsOverlay');if(!loc)return;
@@ -215,14 +221,20 @@ function ensureCustomImportButton(){
  btn.onclick=()=>inp.click();
  inp.onchange=async ()=>{const f=inp.files&&inp.files[0];if(!f)return;try{await importCustomZipFile(f);}catch(err){alert('Ошибка ZIP: '+err.message);}inp.value='';};
 }
+
 function startCustomLevel(lv){
  const locOverlay=document.getElementById('locationsOverlay');if(locOverlay)locOverlay.classList.remove('open');
  const menu=document.getElementById('menuOverlay');if(menu)menu.classList.add('hidden');
  const g=window.__game;if(!g)return;
- window.__customLevel=lv;g.locationId='custom';g.levelNum=1;g.startGame();
+ window.__customLevel=lv;
+ g.locationId='custom';
+ g.levelNum=1;
+ g.startGame();
  if(g.audioManager&&g.audioManager.musicEnabled)g.audioManager.playBackground();
  applyCustomVisuals(lv);
+ applyCustomGrid(lv);
 }
+
 function applyCustomVisuals(lv){
  const cont=document.getElementById('gameContainer'),lawn=document.querySelector('.lawn-container');if(!cont||!lawn)return;
  let ov=document.getElementById('customLevelOverlay');
@@ -231,8 +243,59 @@ function applyCustomVisuals(lv){
  if(s.light==='night'){ov.style.background='#000';ov.style.opacity=0.55;}
  else if(s.light==='fog'){ov.style.background='linear-gradient(180deg, '+(s.gradColor1||'#aaaaaa')+', '+(s.gradColor2||'#444444')+')';ov.style.opacity=(s.fogOpacity!=null?s.fogOpacity:100)/100;}
  else{ov.style.background='#fff';ov.style.opacity=0;}
- if(lv.grassData){const cells=lawn.querySelectorAll('.cell');cells.forEach((c,i)=>{if((i%2)===0)c.style.backgroundImage='url(\''+lv.grassData+'\')';});}
- if(lv.musicData){try{if(window.__customMusic)window.__customMusic.pause();window.__customMusic=new Audio(lv.musicData);window.__customMusic.loop=true;window.__customMusic.volume=0.4;window.__customMusic.play().catch(()=>{});if(window.__game&&window.__game.audioManager)window.__game.audioManager.stopBackground();}catch(e){}}
+ if(lv.grassData){
+   const cells=lawn.querySelectorAll('.cell');
+   cells.forEach((c,i)=>{if((i%2)===0)c.style.backgroundImage='url(\''+lv.grassData+'\')';});
+ }
+ if(lv.musicData){
+   try{
+     if(window.__customMusic)window.__customMusic.pause();
+     window.__customMusic=new Audio(lv.musicData);
+     window.__customMusic.loop=true;window.__customMusic.volume=0.4;
+     window.__customMusic.play().catch(()=>{});
+     if(window.__game&&window.__game.audioManager)window.__game.audioManager.stopBackground();
+   }catch(e){}
+ }
+}
+
+/* Раскладка объектов и зомби по grid */
+function applyCustomGrid(lv){
+ const g=window.__game;if(!g||!lv.grid)return;
+ const rows=g.rows||5, cols=g.cols||9;
+ const grid=lv.grid;
+ window.__customGridZombies=[];
+
+ for(let r=0;r<rows;r++){
+   for(let c=0;c<cols;c++){
+     const cellData=grid[r]&&grid[r][c];
+     if(!cellData)continue;
+     const cell=document.querySelector('.cell[data-row="'+r+'"][data-col="'+c+'"]');
+     if(!cell)continue;
+
+     if(cellData.tile==='grass2'){cell.style.backgroundImage="url('trava2.webp')";}
+     if(cellData.obj==='pot'){
+       const img=document.createElement('img');
+       img.src='горшок.png';
+       img.style.cssText='position:absolute;width:60%;height:60%;object-fit:contain;pointer-events:none;z-index:4;';
+       img.onerror=function(){this.remove();};
+       cell.appendChild(img);
+     }
+     if(cellData.obj==='mower'){
+       const img=document.createElement('img');
+       img.src='frisk.webp';
+       img.style.cssText='position:absolute;width:70%;height:70%;object-fit:contain;pointer-events:none;z-index:6;';
+       img.onerror=function(){this.remove();};
+       cell.appendChild(img);
+     }
+     if(cellData.zombie){
+       window.__customGridZombies.push({ row:r, col:c, type:cellData.zombie });
+     }
+   }
+ }
+ if(window.__customGridZombies.length>0){
+   g.totalZombies=window.__customGridZombies.length;
+   g.mainWaveZombies=window.__customGridZombies.length;
+ }
 }
 
 function ensureUI(){
@@ -395,7 +458,6 @@ function close(){
  if(menu){menu.classList.remove('hidden');menu.style.display='';menu.style.pointerEvents='';menu.style.visibility='';menu.style.opacity='';}
  if(window.__isTutorialShop){window.__isTutorialShop=false;}
  const bank=document.getElementById('locationsBank');if(bank)bank.innerHTML='';
- const wrap=document.getElementById('customLevelsWrap');if(wrap)wrap.innerHTML='';
 }
 function onLevelComplete(id,n){markLevelDone(id,n);}
 function applyLocationVisual(id){
