@@ -50,6 +50,10 @@ function openHawaiiOverlay(){
    ov=document.createElement('div');ov.id='hawaiiIframeOverlay';
    ov.style.cssText='position:absolute;inset:0;z-index:9000;background:#000;display:flex;align-items:center;justify-content:center;';
    ov.innerHTML='<iframe src="https://artem-hawaiian.github.io/123/" style="width:100%;height:100%;border:none;display:block;"></iframe>';
+   const back=document.createElement('button');back.textContent='× Назад';
+   back.style.cssText='position:absolute;top:12px;left:12px;padding:8px 16px;font:900 16px Arial,sans-serif;background:#fff;border:2px solid #000;border-radius:8px;cursor:pointer;';
+   back.onclick=()=>{ov.remove();};
+   ov.appendChild(back);
    document.getElementById('gameContainer').appendChild(ov);
  }else ov.style.display='flex';
 }
@@ -85,18 +89,14 @@ function patchHawaiiGameplay(){
  const origOnCell=window.Game.prototype.onCellClick;
  if(typeof origOnCell==='function'){
    window.Game.prototype.onCellClick=function(cell){
-     if(this.locationId==='loc2'&&hawaiiNight){
-       const row=parseInt(cell.dataset.row,10),col=parseInt(cell.dataset.col,10);
-       if(this.plants[row][col])return;
-       const cost=this.getPlantCost(this.selectedPlant);if(this.sunCount<cost)return;
-       const plantedType=this.selectedPlant;this.sunCount-=cost;
-       const bonus=(window.Account&&window.Account.data&&window.Account.data.upgrades&&window.Account.data.upgrades.cooldown)||0;
-       const reduction=Math.min(0.5,bonus*0.05);
-       this.plantCooldowns[plantedType]=Date.now()+PLANT_COOLDOWNS[plantedType]*(1-reduction)*1.4;
-       this.updateSunDisplay();this.audioManager.playSound('planting');this.plantOnCell(row,col,plantedType);
-       this.selectedPlant=null;this.dom.ghostPlant.style.display='none';this.updateSeedButtons();return;
+     const type=this.selectedPlant,night=this.locationId==='loc2'&&hawaiiNight;
+     const before=type&&this.plantCooldowns?this.plantCooldowns[type]:undefined;
+     const res=origOnCell.apply(this,arguments);
+     if(night&&type){
+       const after=this.plantCooldowns[type],now=Date.now();
+       if(after!==before&&after>now)this.plantCooldowns[type]=now+(after-now)*1.4;
      }
-     return origOnCell.apply(this,arguments);
+     return res;
    };
  }
  const origUpdateCooldown=window.Game.prototype.updateCooldownVisuals;
@@ -141,14 +141,26 @@ async function customDbPut(level){const db=await openCustomDB();return new Promi
 async function customDbAll(){try{const db=await openCustomDB();return new Promise((res,rej)=>{const tx=db.transaction(CUSTOM_STORE,'readonly');const r=tx.objectStore(CUSTOM_STORE).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error);});}catch(e){return [];}}
 async function customDbDel(id){const db=await openCustomDB();return new Promise((res,rej)=>{const tx=db.transaction(CUSTOM_STORE,'readwrite');tx.objectStore(CUSTOM_STORE).delete(id);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
 
-function readCustomZip(arrayBuffer){
- const u8=new Uint8Array(arrayBuffer),dv=new DataView(arrayBuffer),files={};let i=0;
- while(i<u8.length-4){
-   const sig=dv.getUint32(i,true);if(sig!==0x04034b50){i++;continue;}
-   const compSize=dv.getUint32(i+18,true),nameLen=dv.getUint16(i+26,true),extraLen=dv.getUint16(i+28,true);
-   const nameStart=i+30,name=new TextDecoder().decode(u8.slice(nameStart,nameStart+nameLen));
-   const dataStart=nameStart+nameLen+extraLen,data=u8.slice(dataStart,dataStart+compSize);
-   files[name]=data;i=dataStart+compSize;
+async function readCustomZip(arrayBuffer){
+ const u8=new Uint8Array(arrayBuffer),dv=new DataView(arrayBuffer),files={};
+ let end=u8.length-22;
+ while(end>=0&&dv.getUint32(end,true)!==0x06054b50)end--;
+ if(end<0)throw new Error('файл не похож на ZIP');
+ const count=dv.getUint16(end+10,true);let p=dv.getUint32(end+16,true);
+ for(let n=0;n<count;n++){
+   const method=dv.getUint16(p+10,true),compSize=dv.getUint32(p+20,true);
+   const nameLen=dv.getUint16(p+28,true),extraLen=dv.getUint16(p+30,true),commentLen=dv.getUint16(p+32,true);
+   const local=dv.getUint32(p+42,true);
+   const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nameLen));
+   p+=46+nameLen+extraLen+commentLen;
+   if(name.startsWith('__MACOSX/')||name.endsWith('/'))continue;
+   const start=local+30+dv.getUint16(local+26,true)+dv.getUint16(local+28,true);
+   const raw=u8.slice(start,start+compSize);
+   if(method===0)files[name]=raw;
+   else if(method===8){
+     const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+     files[name]=new Uint8Array(await new Response(stream).arrayBuffer());
+   }else throw new Error('неподдерживаемое сжатие: '+name);
  }
  return files;
 }
@@ -156,7 +168,7 @@ function customB64(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCo
 
 async function importCustomZipFile(file){
  const buf=await file.arrayBuffer();
- const files=readCustomZip(buf);
+ const files=await readCustomZip(buf);
  const levelName=Object.keys(files).find(n=>n.endsWith('level.json'));
  if(!levelName){alert('В ZIP нет level.json');return;}
  const data=JSON.parse(new TextDecoder().decode(files[levelName]));
@@ -196,12 +208,15 @@ async function renderCustomLevels(){
  const bank=document.getElementById('locationsBank');if(!bank)return;
  let row=document.getElementById('customLevelsRow');
  if(!row){row=document.createElement('div');row.id='customLevelsRow';bank.appendChild(row);}
- row.innerHTML='';
  const levels=await customDbAll();
+ const ov=document.getElementById('locationsOverlay');
+ if(!row.isConnected||(ov&&ov.dataset.mode==='levels'))return;
+ row.innerHTML='';
  levels.forEach(lv=>{
    const slot=document.createElement('div');slot.className='cl-slot';
    const icon=lv.iconData||'loil.png';
-   slot.innerHTML='<div class="cl-del">×</div><img src="'+icon+'" alt=""><div class="loc-slot-tag">'+(lv.title||'Кастомный уровень')+'</div>';
+   slot.innerHTML='<div class="cl-del">×</div><img src="'+icon+'" alt=""><div class="loc-slot-tag"></div>';
+   slot.querySelector('.loc-slot-tag').textContent=lv.title||'Кастомный уровень';
    slot.addEventListener('click',e=>{if(e.target.classList.contains('cl-del'))return;startCustomLevel(lv);});
    slot.querySelector('.cl-del').addEventListener('click',async e=>{e.stopPropagation();await customDbDel(lv.id);renderCustomLevels();});
    row.appendChild(slot);
@@ -222,6 +237,7 @@ function startCustomLevel(lv){
  const locOverlay=document.getElementById('locationsOverlay');if(locOverlay)locOverlay.classList.remove('open');
  const menu=document.getElementById('menuOverlay');if(menu)menu.classList.add('hidden');
  const g=window.__game;if(!g)return;
+ current=null;
  window.__customLevel=lv;
  window.__customGridZombies=[];
 
@@ -244,9 +260,18 @@ function startCustomLevel(lv){
  };
  g.spawnTimeout=setTimeout(spawnNext, 5000);
 
- if(g.audioManager&&g.audioManager.musicEnabled)g.audioManager.playBackground();
+ if(!lv.musicData&&g.audioManager&&g.audioManager.musicEnabled)g.audioManager.playBackground();
 }
 
+function setCustomBg(cell,value){
+ if(cell.dataset.prevBg===undefined)cell.dataset.prevBg=cell.style.backgroundImage;
+ cell.style.backgroundImage=value;
+}
+function cleanupCustomLevel(){
+ const ov=document.getElementById('customLevelOverlay');if(ov)ov.remove();
+ if(window.__customMusic){window.__customMusic.pause();window.__customMusic=null;}
+ document.querySelectorAll('.cell[data-prev-bg]').forEach(c=>{c.style.backgroundImage=c.dataset.prevBg;delete c.dataset.prevBg;});
+}
 function applyCustomVisuals(lv){
  const cont=document.getElementById('gameContainer'),lawn=document.querySelector('.lawn-container');if(!cont||!lawn)return;
  let ov=document.getElementById('customLevelOverlay');
@@ -257,9 +282,9 @@ function applyCustomVisuals(lv){
  else{ov.style.background='#fff';ov.style.opacity=0;}
  if(lv.grassData){
    const cells=lawn.querySelectorAll('.cell');
-   cells.forEach((c,i)=>{if((i%2)===0)c.style.backgroundImage='url(\''+lv.grassData+'\')';});
+   cells.forEach((c,i)=>{if((i%2)===0)setCustomBg(c,'url(\''+lv.grassData+'\')');});
  }
- if(lv.musicData){
+ if(lv.musicData&&(!window.__game||!window.__game.audioManager||window.__game.audioManager.musicEnabled)){
    try{
      if(window.__customMusic)window.__customMusic.pause();
      window.__customMusic=new Audio(lv.musicData);
@@ -288,8 +313,8 @@ function applyCustomGrid(lv){
      const cell=document.querySelector('.cell[data-row="'+r+'"][data-col="'+c+'"]');
      if(!cell)continue;
 
-     if(cellData.tile==='grass2'){cell.style.backgroundImage="url('trava2.webp')";}
-     if(cellData.tile==='grass1' && lv.grassData){cell.style.backgroundImage="url('"+lv.grassData+"')";}
+     if(cellData.tile==='grass2'){setCustomBg(cell,"url('trava2.webp')");}
+     if(cellData.tile==='grass1' && lv.grassData){setCustomBg(cell,"url('"+lv.grassData+"')");}
 
      if(cellData.obj==='pot'){
        const img=document.createElement('img');
@@ -336,8 +361,8 @@ function ensureUI(){
  .loc-coins{display:flex;align-items:center;gap:6px;color:#0d1528;font-weight:900;font-size:18px;margin-left:20px}
  .loc-coins img{width:24px;height:24px;object-fit:contain}
  .loc-body{position:relative;z-index:2;flex:1;padding:16px;overflow:hidden}
- .loc-bank{position:absolute;top:16px;left:16px;bottom:16px;right:540px;padding:16px;overflow-y:auto}
- .loc-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:24px;width:100%;height:100%;justify-items:center;align-items:center}
+ .loc-bank{position:absolute;top:16px;left:16px;bottom:70px;right:540px;padding:16px;overflow-y:auto}
+ .loc-grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:320px;gap:24px;width:100%;justify-items:center;align-items:center}
  .loc-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:transparent;border:none;cursor:pointer;width:100%;max-width:320px;height:100%;max-height:400px}
  .loc-slot:nth-child(1){transform:rotate(-2.5deg)}
  .loc-slot:nth-child(2){transform:rotate(1.5deg)}
@@ -400,6 +425,10 @@ function randomFraza(){const arr=window.SHEKA_FRAZY||['ХЕЕЙ, Я ЖЕКА!'];
 function updateCoins(){const el=document.getElementById('locationsCoins');if(el&&window.Account)el.textContent=window.Account.coins;}
 function makeRedIcon(src,cb){const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');g.drawImage(img,0,0);const data=g.getImageData(0,0,c.width,c.height);for(let i=0;i<data.data.length;i+=4){const r=data.data[i],gr=data.data[i+1],b=data.data[i+2];const lum=0.299*r+0.587*gr+0.114*b;data.data[i]=Math.min(255,lum*1.2+60);data.data[i+1]=Math.max(0,lum*0.35);data.data[i+2]=Math.max(0,lum*0.35);}g.putImageData(data,0,0);cb(c.toDataURL('image/png'));};img.onerror=()=>cb(src);img.src=src;}
 
+function startEndless(){
+ current=null;cleanupCustomLevel();close();
+ if(window.Endless&&window.Endless.start)window.Endless.start();
+}
 function addEndlessButton(bank){
  if(!areTwoLocationsDone())return;
  const wrap=document.createElement('div');wrap.className='loc-endless-wrap';
@@ -411,7 +440,7 @@ function addEndlessButton(bank){
    const allPlants=['peashooter','sunflower','ushlepok','egg','mina'];
    const hasAll=d.purchasedPlants&&allPlants.every(p=>d.purchasedPlants.includes(p));
    if(!hasAll){showEndlessConfirm();return;}
-   close();if(window.Endless&&window.Endless.start)window.Endless.start();
+   startEndless();
  });
  wrap.appendChild(btn);bank.appendChild(wrap);
 }
@@ -423,13 +452,14 @@ function showEndlessConfirm(){
    const style=document.createElement('style');
    style.textContent='#endlessConfirm{position:absolute;inset:0;z-index:6000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.75)}#endlessConfirm.open{display:flex}.endless-dialog{background:#fff;border:4px solid #000;border-radius:12px;padding:24px;max-width:90%;text-align:center;font-family:Arial,sans-serif}.endless-dialog p{font-size:18px;font-weight:700;color:#111;margin-bottom:20px}.endless-dialog-btns{display:flex;gap:16px;justify-content:center}.endless-dialog-btns button{padding:10px 28px;font-size:16px;font-weight:900;border:3px solid #000;border-radius:8px;cursor:pointer}#endlessYes{background:#8cd44a}#endlessNo{background:#d40000;color:#fff}';
    document.head.appendChild(style);document.getElementById('gameContainer').appendChild(confirm);
-   document.getElementById('endlessYes').addEventListener('click',()=>{confirm.classList.remove('open');close();if(window.Endless&&window.Endless.start)window.Endless.start();});
+   document.getElementById('endlessYes').addEventListener('click',()=>{confirm.classList.remove('open');startEndless();});
    document.getElementById('endlessNo').addEventListener('click',()=>confirm.classList.remove('open'));
  }
  confirm.classList.add('open');
 }
 
 function open(){
+ cleanupCustomLevel();
  ensureUI();showLocations();maybeShowEchpochmak();
  if(window.__checkEchpochmak)window.__checkEchpochmak();
  setTimeout(()=>{ensureCustomImportButton();renderCustomLevels();},200);
@@ -503,6 +533,7 @@ function patchStartGame(){
      const loc=LOCATIONS.find(x=>x.id===campaign.locId);
      if(loc&&loc.locked){openHawaiiOverlay();return;}
    }
+   cleanupCustomLevel();stopHawaiiDayCycle();
    return origStart.apply(this,arguments);
  };
 }
