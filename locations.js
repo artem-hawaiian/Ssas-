@@ -129,7 +129,6 @@ function patchHawaiiGameplay(){
  }
 }
 
-/* ===== Кастомные уровни ===== */
 const CUSTOM_DB_NAME='PvM_custom_levels',CUSTOM_STORE='levels';
 function openCustomDB(){
  return new Promise((resolve,reject)=>{
@@ -196,14 +195,11 @@ async function renderCustomLevels(){
  ensureCustomStyles();
  const bank=document.getElementById('locationsBank');if(!bank)return;
  let row=document.getElementById('customLevelsRow');
- if(!row){
-   row=document.createElement('div');row.id='customLevelsRow';bank.appendChild(row);
- }
+ if(!row){row=document.createElement('div');row.id='customLevelsRow';bank.appendChild(row);}
  row.innerHTML='';
  const levels=await customDbAll();
  levels.forEach(lv=>{
-   const slot=document.createElement('div');
-   slot.className='cl-slot';
+   const slot=document.createElement('div');slot.className='cl-slot';
    const icon=lv.iconData||'loil.png';
    slot.innerHTML='<div class="cl-del">×</div><img src="'+icon+'" alt=""><div class="loc-slot-tag">'+(lv.title||'Кастомный уровень')+'</div>';
    slot.addEventListener('click',e=>{if(e.target.classList.contains('cl-del'))return;startCustomLevel(lv);});
@@ -226,9 +222,8 @@ function startCustomLevel(lv){
  const locOverlay=document.getElementById('locationsOverlay');if(locOverlay)locOverlay.classList.remove('open');
  const menu=document.getElementById('menuOverlay');if(menu)menu.classList.add('hidden');
  const g=window.__game;if(!g)return;
- window.__customLevel=lv;
- g.locationId='custom';
- g.levelNum=1;
+ window.__customLevel=lv;window.__customGridZombies=[];
+ g.locationId='custom';g.levelNum=1;
  g.startGame();
  if(g.audioManager&&g.audioManager.musicEnabled)g.audioManager.playBackground();
  applyCustomVisuals(lv);
@@ -258,12 +253,16 @@ function applyCustomVisuals(lv){
  }
 }
 
-/* Раскладка объектов и зомби по grid */
 function applyCustomGrid(lv){
  const g=window.__game;if(!g||!lv.grid)return;
  const rows=g.rows||5, cols=g.cols||9;
  const grid=lv.grid;
  window.__customGridZombies=[];
+
+ try {
+   document.querySelectorAll('.mower').forEach(function(m){ m.remove(); });
+   if(g.mowers) g.mowers=[];
+ } catch(e){}
 
  for(let r=0;r<rows;r++){
    for(let c=0;c<cols;c++){
@@ -273,6 +272,8 @@ function applyCustomGrid(lv){
      if(!cell)continue;
 
      if(cellData.tile==='grass2'){cell.style.backgroundImage="url('trava2.webp')";}
+     if(cellData.tile==='grass1' && lv.grassData){cell.style.backgroundImage="url('"+lv.grassData+"')";}
+
      if(cellData.obj==='pot'){
        const img=document.createElement('img');
        img.src='горшок.png';
@@ -281,20 +282,28 @@ function applyCustomGrid(lv){
        cell.appendChild(img);
      }
      if(cellData.obj==='mower'){
-       const img=document.createElement('img');
-       img.src='frisk.webp';
-       img.style.cssText='position:absolute;width:70%;height:70%;object-fit:contain;pointer-events:none;z-index:6;';
-       img.onerror=function(){this.remove();};
-       cell.appendChild(img);
+       const rowEl=document.querySelector('.row[data-row="'+r+'"]');
+       if(rowEl){
+         const mower=document.createElement('img');
+         mower.src='frisk.webp';
+         mower.className='mower';
+         mower.style.left='-15px';
+         mower.onerror=function(){this.remove();};
+         rowEl.appendChild(mower);
+         g.mowers.push({ row:r, element:mower, active:false, used:false, x:-15 });
+       }
      }
-     if(cellData.zombie){
-       window.__customGridZombies.push({ row:r, col:c, type:cellData.zombie });
-     }
+     if(cellData.zombie){window.__customGridZombies.push({ row:r, col:c, type:cellData.zombie });}
    }
  }
+
  if(window.__customGridZombies.length>0){
    g.totalZombies=window.__customGridZombies.length;
    g.mainWaveZombies=window.__customGridZombies.length;
+ } else if(lv.settings && lv.settings.zombieCounts){
+   let total=0;
+   for(const k in lv.settings.zombieCounts) total += (lv.settings.zombieCounts[k]||0);
+   if(total>0){ g.totalZombies=total; g.mainWaveZombies=total; }
  }
 }
 
