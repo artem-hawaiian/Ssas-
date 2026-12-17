@@ -172,9 +172,11 @@ async function importCustomZipFile(file){
      if(cell && cell.zombie) gridZombies.push({row:r,col:c,type:cell.zombie});
    }
  }
- const counts=Object.assign({normal:0,cone:0,micro:0,giga:0,kamikaze:0}, settings.zombieCounts||{});
- let totalFromCounts=0;
- for(const k in counts) totalFromCounts += (counts[k]||0);
+ const mapZombieTypes=Array.from(new Set(gridZombies.map(z=>z.type)));
+
+ let totalZombies=settings.totalZombies;
+ if(totalZombies==null||totalZombies<0) totalZombies=gridZombies.length;
+ if(gridZombies.length>0 && totalZombies<gridZombies.length) totalZombies=gridZombies.length;
 
  const rec={
    id,
@@ -184,7 +186,8 @@ async function importCustomZipFile(file){
    settings,
    grid,
    gridZombies,
-   totalZombies: gridZombies.length>0 ? gridZombies.length : totalFromCounts,
+   mapZombieTypes,
+   totalZombies,
    iconData:null, grassData:null, musicData:null
  };
 
@@ -249,31 +252,37 @@ function startCustomLevel(lv){
  const menu=document.getElementById('menuOverlay');if(menu)menu.classList.add('hidden');
  const g=window.__game;if(!g)return;
  window.__customLevel=lv;
- window.__customGridZombies = lv.gridZombies ? lv.gridZombies.slice() : [];
+ window.__customGridZombies=lv.gridZombies?lv.gridZombies.slice():[];
+ window.__customMapZombieTypes=lv.mapZombieTypes?lv.mapZombieTypes.slice():[];
 
  g.locationId='custom';
  g.levelNum=1;
  g.startGame();
 
- if(g.spawnTimeout){ clearTimeout(g.spawnTimeout); g.spawnTimeout=null; }
+ if(g.spawnTimeout){clearTimeout(g.spawnTimeout);g.spawnTimeout=null;}
  g.spawnedZombies=0;
 
  applyCustomVisuals(lv);
  applyCustomGrid(lv);
 
- if(lv.totalZombies>0){
-   g.totalZombies=lv.totalZombies;
-   g.mainWaveZombies=lv.totalZombies;
- }
+ const total=(lv.totalZombies!=null&&lv.totalZombies>0)?lv.totalZombies:(lv.gridZombies?lv.gridZombies.length:10);
+ g.totalZombies=total;
+ g.mainWaveZombies=total;
+
+ const spawnTypes=(lv.mapZombieTypes&&lv.mapZombieTypes.length>0)?lv.mapZombieTypes.slice():['normal','cone'];
+ g.__customSpawnTypes=spawnTypes;
 
  const spawnNext=()=>{
    if(!g.gameRunning)return;
    if(g.spawnedZombies>=g.mainWaveZombies)return;
-   g.spawnZombie();
+   const t=spawnTypes[Math.floor(Math.random()*spawnTypes.length)];
+   if(typeof g.spawnZombie==='function'){
+     try{g.spawnZombie(t);}catch(e){g.spawnZombie();}
+   }
    g.spawnedZombies++;
-   g.spawnTimeout=setTimeout(spawnNext, 2500 + Math.random()*3000);
+   g.spawnTimeout=setTimeout(spawnNext,2500+Math.random()*3000);
  };
- g.spawnTimeout=setTimeout(spawnNext, 5000);
+ g.spawnTimeout=setTimeout(spawnNext,5000);
 
  if(g.audioManager&&g.audioManager.musicEnabled)g.audioManager.playBackground();
 }
@@ -306,10 +315,10 @@ function applyCustomGrid(lv){
  const rows=g.rows||5, cols=g.cols||9;
  const grid=lv.grid;
 
- try {
-   document.querySelectorAll('.mower').forEach(function(m){ m.remove(); });
-   if(g.mowers) g.mowers=[];
- } catch(e){}
+ try{
+   document.querySelectorAll('.mower').forEach(function(m){m.remove();});
+   if(g.mowers)g.mowers=[];
+ }catch(e){}
 
  for(let r=0;r<rows;r++){
    for(let c=0;c<cols;c++){
@@ -319,7 +328,7 @@ function applyCustomGrid(lv){
      if(!cell)continue;
 
      if(cellData.tile==='grass2'){cell.style.backgroundImage="url('trava2.webp')";}
-     if(cellData.tile==='grass1' && lv.grassData){cell.style.backgroundImage="url('"+lv.grassData+"')";}
+     if(cellData.tile==='grass1'&&lv.grassData){cell.style.backgroundImage="url('"+lv.grassData+"')";}
 
      if(cellData.obj==='pot'){
        const img=document.createElement('img');
@@ -337,7 +346,7 @@ function applyCustomGrid(lv){
          mower.style.left='-15px';
          mower.onerror=function(){this.remove();};
          rowEl.appendChild(mower);
-         g.mowers.push({ row:r, element:mower, active:false, used:false, x:-15 });
+         g.mowers.push({row:r,element:mower,active:false,used:false,x:-15});
        }
      }
    }
