@@ -12,8 +12,7 @@ function data(){return window.Account&&window.Account.data;}
 function progress(id){const d=data();return d&&d.locations&&d.locations[id]||{levelsDone:0};}
 function isLocationUnlocked(id){
  const i=LOCATIONS.findIndex(x=>x.id===id);if(i===0)return true;
- const prev=LOCATIONS[i-1];
- if(!prev)return false;
+ const prev=LOCATIONS[i-1];if(!prev)return false;
  return progress(prev.id).levelsDone>=prev.levels;
 }
 function isLevelUnlocked(id,n){return isLocationUnlocked(id)&&n<=progress(id).levelsDone+1;}
@@ -28,26 +27,19 @@ function getZoneZombies(id){const l=LOCATIONS.find(x=>x.id===id);return l?l.zomb
 function getCurrentLevel(){return current?{locId:current.locId,levelNum:current.levelNum}:null;}
 
 function maybeShowEchpochmak(){
- const d=data();
- if(!d)return;
+ const d=data();if(!d)return;
  const secondUnlocked=isLocationUnlocked('loc2');
  if(secondUnlocked&&!d.echpochmakShown){
    d.echpochmakShown=true;
-   try{ if(window.Account&&window.Account.emit) window.Account.emit(); }catch(e){}
-   if(window.__checkEchpochmak) window.__checkEchpochmak();
-   if(window.TutorialEchpochmak&&window.TutorialEchpochmak.start){
-     window.TutorialEchpochmak.start();
-   }
+   try{if(window.Account&&window.Account.emit)window.Account.emit();}catch(e){}
+   if(window.__checkEchpochmak)window.__checkEchpochmak();
+   if(window.TutorialEchpochmak&&window.TutorialEchpochmak.start)window.TutorialEchpochmak.start();
  }
 }
-
 function areTwoLocationsDone(){
- const d=data();
- if(!d||!d.locations)return false;
- const loc1=d.locations['loc1'];
- const loc2=d.locations['loc2'];
- const l1=LOCATIONS.find(x=>x.id==='loc1');
- const l2=LOCATIONS.find(x=>x.id==='loc2');
+ const d=data();if(!d||!d.locations)return false;
+ const loc1=d.locations['loc1'],loc2=d.locations['loc2'];
+ const l1=LOCATIONS.find(x=>x.id==='loc1'),l2=LOCATIONS.find(x=>x.id==='loc2');
  if(!l1||!l2)return false;
  return (loc1&&loc1.levelsDone>=l1.levels)&&(loc2&&loc2.levelsDone>=l2.levels);
 }
@@ -55,135 +47,192 @@ function areTwoLocationsDone(){
 function openHawaiiOverlay(){
  let ov=document.getElementById('hawaiiIframeOverlay');
  if(!ov){
-   ov=document.createElement('div');
-   ov.id='hawaiiIframeOverlay';
+   ov=document.createElement('div');ov.id='hawaiiIframeOverlay';
    ov.style.cssText='position:absolute;inset:0;z-index:9000;background:#000;display:flex;align-items:center;justify-content:center;';
    ov.innerHTML='<iframe src="https://artem-hawaiian.github.io/123/" style="width:100%;height:100%;border:none;display:block;"></iframe>';
    document.getElementById('gameContainer').appendChild(ov);
- } else {
-   ov.style.display='flex';
- }
+ }else ov.style.display='flex';
 }
+function closeHawaiiOverlay(){const ov=document.getElementById('hawaiiIframeOverlay');if(ov)ov.style.display='none';}
 
-function closeHawaiiOverlay(){
- const ov=document.getElementById('hawaiiIframeOverlay');
- if(ov) ov.style.display='none';
-}
-
-let hawaiiDayTimer = null;
-let hawaiiDayPhase = 0;
-let hawaiiDayOverlay = null;
-let hawaiiNight = false;
-
+let hawaiiDayTimer=null,hawaiiDayPhase=0,hawaiiDayOverlay=null,hawaiiNight=false;
 function ensureHawaiiDayOverlay(){
- if(hawaiiDayOverlay) return;
- hawaiiDayOverlay = document.createElement('div');
- hawaiiDayOverlay.id = 'hawaiiDayOverlay';
- hawaiiDayOverlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1500;background:#000;opacity:0;transition:opacity 3s;';
+ if(hawaiiDayOverlay)return;
+ hawaiiDayOverlay=document.createElement('div');hawaiiDayOverlay.id='hawaiiDayOverlay';
+ hawaiiDayOverlay.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1500;background:#000;opacity:0;transition:opacity 3s;';
  document.getElementById('gameContainer').appendChild(hawaiiDayOverlay);
 }
-
 function startHawaiiDayCycle(){
- stopHawaiiDayCycle();
- ensureHawaiiDayOverlay();
- hawaiiDayPhase = 0;
- hawaiiNight = false;
- if(hawaiiDayOverlay) hawaiiDayOverlay.style.opacity = 0;
- hawaiiDayTimer = setInterval(() => {
-   const g = window.__game;
-   if(!g || !g.gameRunning || g.locationId !== 'loc2'){
-     stopHawaiiDayCycle();
-     return;
-   }
-   hawaiiDayPhase = (hawaiiDayPhase + 1) % 2;
-   hawaiiNight = hawaiiDayPhase === 1;
-   if(hawaiiDayOverlay) hawaiiDayOverlay.style.opacity = hawaiiNight ? 0.55 : 0;
- }, 30000);
+ stopHawaiiDayCycle();ensureHawaiiDayOverlay();hawaiiDayPhase=0;hawaiiNight=false;
+ if(hawaiiDayOverlay)hawaiiDayOverlay.style.opacity=0;
+ hawaiiDayTimer=setInterval(()=>{
+   const g=window.__game;
+   if(!g||!g.gameRunning||g.locationId!=='loc2'){stopHawaiiDayCycle();return;}
+   hawaiiDayPhase=(hawaiiDayPhase+1)%2;hawaiiNight=hawaiiDayPhase===1;
+   if(hawaiiDayOverlay)hawaiiDayOverlay.style.opacity=hawaiiNight?0.55:0;
+ },30000);
 }
-
-function stopHawaiiDayCycle(){
- if(hawaiiDayTimer){ clearInterval(hawaiiDayTimer); hawaiiDayTimer = null; }
- if(hawaiiDayOverlay) hawaiiDayOverlay.style.opacity = 0;
- hawaiiNight = false;
-}
+function stopHawaiiDayCycle(){if(hawaiiDayTimer){clearInterval(hawaiiDayTimer);hawaiiDayTimer=null;}if(hawaiiDayOverlay)hawaiiDayOverlay.style.opacity=0;hawaiiNight=false;}
 
 function patchHawaiiGameplay(){
- if(!window.Game || !window.Game.prototype) return;
- if(window.Game.prototype.__hawaiiPatched) return;
- window.Game.prototype.__hawaiiPatched = true;
+ if(!window.Game||!window.Game.prototype)return;
+ if(window.Game.prototype.__hawaiiPatched)return;
+ window.Game.prototype.__hawaiiPatched=true;
 
- const origSpawnSun = window.Game.prototype.spawnSun;
- if(typeof origSpawnSun === 'function'){
-   window.Game.prototype.spawnSun = function(){
-     if(this.locationId === 'loc2' && hawaiiNight){
-       return;
+ const origSpawnSun=window.Game.prototype.spawnSun;
+ if(typeof origSpawnSun==='function'){
+   window.Game.prototype.spawnSun=function(){if(this.locationId==='loc2'&&hawaiiNight)return;return origSpawnSun.apply(this,arguments);};
+ }
+ const origOnCell=window.Game.prototype.onCellClick;
+ if(typeof origOnCell==='function'){
+   window.Game.prototype.onCellClick=function(cell){
+     if(this.locationId==='loc2'&&hawaiiNight){
+       const row=parseInt(cell.dataset.row,10),col=parseInt(cell.dataset.col,10);
+       if(this.plants[row][col])return;
+       const cost=this.getPlantCost(this.selectedPlant);if(this.sunCount<cost)return;
+       const plantedType=this.selectedPlant;this.sunCount-=cost;
+       const bonus=(window.Account&&window.Account.data&&window.Account.data.upgrades&&window.Account.data.upgrades.cooldown)||0;
+       const reduction=Math.min(0.5,bonus*0.05);
+       this.plantCooldowns[plantedType]=Date.now()+PLANT_COOLDOWNS[plantedType]*(1-reduction)*1.4;
+       this.updateSunDisplay();this.audioManager.playSound('planting');this.plantOnCell(row,col,plantedType);
+       this.selectedPlant=null;this.dom.ghostPlant.style.display='none';this.updateSeedButtons();return;
      }
-     return origSpawnSun.apply(this, arguments);
+     return origOnCell.apply(this,arguments);
    };
  }
-
- const origOnCell = window.Game.prototype.onCellClick;
- if(typeof origOnCell === 'function'){
-   window.Game.prototype.onCellClick = function(cell){
-     if(this.locationId === 'loc2' && hawaiiNight){
-       const row = parseInt(cell.dataset.row, 10);
-       const col = parseInt(cell.dataset.col, 10);
-       if(this.plants[row][col]) return;
-       const cost = this.getPlantCost(this.selectedPlant);
-       if(this.sunCount < cost) return;
-       const plantedType = this.selectedPlant;
-       this.sunCount -= cost;
-       const bonus = (window.Account && window.Account.data && window.Account.data.upgrades && window.Account.data.upgrades.cooldown) || 0;
-       const reduction = Math.min(0.5, bonus * 0.05);
-       const cd = PLANT_COOLDOWNS[plantedType] * (1 - reduction) * 1.4;
-       this.plantCooldowns[plantedType] = Date.now() + cd;
-       this.updateSunDisplay();
-       this.audioManager.playSound('planting');
-       this.plantOnCell(row, col, plantedType);
-       this.selectedPlant = null;
-       this.dom.ghostPlant.style.display = 'none';
-       this.updateSeedButtons();
-       return;
-     }
-     return origOnCell.apply(this, arguments);
-   };
- }
-
- const origUpdateCooldown = window.Game.prototype.updateCooldownVisuals;
- if(typeof origUpdateCooldown === 'function'){
-   window.Game.prototype.updateCooldownVisuals = function(){
-     const res = origUpdateCooldown.apply(this, arguments);
-     if(this.locationId === 'loc2' && hawaiiNight){
-       const now = Date.now();
-       const cooldowns = this.dom.cooldowns || {};
-       const bonus = (window.Account && window.Account.data && window.Account.data.upgrades && window.Account.data.upgrades.cooldown) || 0;
-       const reduction = Math.min(0.5, bonus * 0.05);
-       for (const type of ALL_PLANT_TYPES) {
-         const el = cooldowns[type];
-         if (!el) continue;
-         const total = PLANT_COOLDOWNS[type] * (1 - reduction) * 1.4;
-         const remaining = this.plantCooldowns[type] - now;
-         el.style.height = remaining > 0 ? ((remaining / total) * 100) + '%' : '0%';
+ const origUpdateCooldown=window.Game.prototype.updateCooldownVisuals;
+ if(typeof origUpdateCooldown==='function'){
+   window.Game.prototype.updateCooldownVisuals=function(){
+     const res=origUpdateCooldown.apply(this,arguments);
+     if(this.locationId==='loc2'&&hawaiiNight){
+       const now=Date.now(),cooldowns=this.dom.cooldowns||{};
+       const bonus=(window.Account&&window.Account.data&&window.Account.data.upgrades&&window.Account.data.upgrades.cooldown)||0;
+       const reduction=Math.min(0.5,bonus*0.05);
+       for(const type of ALL_PLANT_TYPES){
+         const el=cooldowns[type];if(!el)continue;
+         const total=PLANT_COOLDOWNS[type]*(1-reduction)*1.4;
+         const remaining=this.plantCooldowns[type]-now;
+         el.style.height=remaining>0?((remaining/total)*100)+'%':'0%';
        }
      }
      return res;
    };
  }
-
- const origSpawn = window.Game.prototype.spawnZombie;
- if(typeof origSpawn === 'function'){
-   window.Game.prototype.spawnZombie = function(forcedRow){
-     const before = this.zombies.length;
-     const res = origSpawn.apply(this, arguments);
-     if(this.locationId === 'loc2' && hawaiiNight){
-       for(let i = before; i < this.zombies.length; i++){
-         const z = this.zombies[i];
-         if(z) z.speed *= 1.25;
-       }
+ const origSpawn=window.Game.prototype.spawnZombie;
+ if(typeof origSpawn==='function'){
+   window.Game.prototype.spawnZombie=function(forcedRow){
+     const before=this.zombies.length;const res=origSpawn.apply(this,arguments);
+     if(this.locationId==='loc2'&&hawaiiNight){
+       for(let i=before;i<this.zombies.length;i++){const z=this.zombies[i];if(z)z.speed*=1.25;}
      }
      return res;
    };
  }
+}
+
+/* ===== Кастомные уровни из ZIP-папки ===== */
+const CUSTOM_DB_NAME='PvM_custom_levels',CUSTOM_STORE='levels';
+function openCustomDB(){
+ return new Promise((resolve,reject)=>{
+   const req=indexedDB.open(CUSTOM_DB_NAME,1);
+   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(CUSTOM_STORE))db.createObjectStore(CUSTOM_STORE,{keyPath:'id'});};
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+async function customDbPut(level){const db=await openCustomDB();return new Promise((res,rej)=>{const tx=db.transaction(CUSTOM_STORE,'readwrite');tx.objectStore(CUSTOM_STORE).put(level);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+async function customDbAll(){try{const db=await openCustomDB();return new Promise((res,rej)=>{const tx=db.transaction(CUSTOM_STORE,'readonly');const r=tx.objectStore(CUSTOM_STORE).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error);});}catch(e){return [];}}
+async function customDbDel(id){const db=await openCustomDB();return new Promise((res,rej)=>{const tx=db.transaction(CUSTOM_STORE,'readwrite');tx.objectStore(CUSTOM_STORE).delete(id);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+
+function readCustomZip(arrayBuffer){
+ const u8=new Uint8Array(arrayBuffer),dv=new DataView(arrayBuffer),files={};let i=0;
+ while(i<u8.length-4){
+   const sig=dv.getUint32(i,true);if(sig!==0x04034b50){i++;continue;}
+   const compSize=dv.getUint32(i+18,true),nameLen=dv.getUint16(i+26,true),extraLen=dv.getUint16(i+28,true);
+   const nameStart=i+30,name=new TextDecoder().decode(u8.slice(nameStart,nameStart+nameLen));
+   const dataStart=nameStart+nameLen+extraLen,data=u8.slice(dataStart,dataStart+compSize);
+   files[name]=data;i=dataStart+compSize;
+ }
+ return files;
+}
+function customB64(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s);}
+
+async function importCustomZipFile(file){
+ const buf=await file.arrayBuffer();
+ const files=readCustomZip(buf);
+ const levelName=Object.keys(files).find(n=>n.endsWith('level.json'));
+ if(!levelName){alert('В ZIP нет level.json');return;}
+ const data=JSON.parse(new TextDecoder().decode(files[levelName]));
+ const id='lvl_'+Date.now();
+ const rec={id,title:data.meta&&data.meta.title||'Кастомный уровень',desc:data.meta&&data.meta.desc||'',author:data.meta&&data.meta.author||'',settings:data.settings||{},grid:data.grid||[],iconData:null,grassData:null,musicData:null};
+ const iconFile=Object.keys(files).find(n=>n.endsWith('icon.png'));
+ if(iconFile)rec.iconData='data:image/png;base64,'+customB64(files[iconFile]);
+ const grassFile=Object.keys(files).find(n=>n.endsWith('grass.png'));
+ if(grassFile)rec.grassData='data:image/png;base64,'+customB64(files[grassFile]);
+ const musicFile=Object.keys(files).find(n=>/music\.(mp3|wav|ogg)$/i.test(n));
+ if(musicFile){
+   const ext=musicFile.split('.').pop().toLowerCase();
+   const mime=ext==='mp3'?'audio/mpeg':ext==='wav'?'audio/wav':'audio/ogg';
+   rec.musicData='data:'+mime+';base64,'+customB64(files[musicFile]);
+ }
+ await customDbPut(rec);
+ await renderCustomLevels();
+}
+
+function ensureCustomStyles(){
+ if(document.getElementById('customLevelsStyles'))return;
+ const s=document.createElement('style');s.id='customLevelsStyles';
+ s.textContent=`
+ .cl-wrap{position:absolute;left:16px;right:16px;bottom:16px;z-index:4700;display:flex;gap:12px;flex-wrap:wrap;pointer-events:auto}
+ .cl-card{position:relative;display:flex;flex-direction:column;align-items:center;background:#fff;border:3px solid #0d1528;border-radius:10px;padding:6px;cursor:pointer;width:110px;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+ .cl-card img{width:96px;height:96px;object-fit:contain;border-radius:6px}
+ .cl-card .cl-name{font:900 12px Arial,sans-serif;color:#0d1528;text-align:center;margin-top:4px;word-break:break-word;line-height:1.1}
+ .cl-card .cl-del{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;background:#d40000;color:#fff;font:900 14px Arial;border:2px solid #000;display:flex;align-items:center;justify-content:center}
+ #customLevelsImportBtn{position:absolute;right:16px;top:70px;z-index:4750;background:#3a3e44;color:#fff;border:2px solid #000;border-radius:8px;padding:8px 12px;font:900 12px Arial,sans-serif;cursor:pointer}
+ `;
+ document.head.appendChild(s);
+}
+async function renderCustomLevels(){
+ ensureCustomStyles();
+ const loc=document.getElementById('locationsOverlay');if(!loc)return;
+ let wrap=document.getElementById('customLevelsWrap');
+ if(!wrap){wrap=document.createElement('div');wrap.id='customLevelsWrap';wrap.className='cl-wrap';loc.appendChild(wrap);}
+ const levels=await customDbAll();wrap.innerHTML='';
+ levels.forEach(lv=>{
+   const card=document.createElement('div');card.className='cl-card';
+   const icon=lv.iconData||'loil.png';
+   card.innerHTML='<img src="'+icon+'" alt=""><div class="cl-name">'+(lv.title||'Кастомный уровень')+'</div><div class="cl-del">×</div>';
+   card.addEventListener('click',e=>{if(e.target.classList.contains('cl-del'))return;startCustomLevel(lv);});
+   card.querySelector('.cl-del').addEventListener('click',async e=>{e.stopPropagation();await customDbDel(lv.id);renderCustomLevels();});
+   wrap.appendChild(card);
+ });
+}
+function ensureCustomImportButton(){
+ ensureCustomStyles();
+ const loc=document.getElementById('locationsOverlay');if(!loc)return;
+ if(document.getElementById('customLevelsImportBtn'))return;
+ const btn=document.createElement('button');btn.id='customLevelsImportBtn';btn.textContent='⬆ Загрузить ZIP-уровень';loc.appendChild(btn);
+ const inp=document.createElement('input');inp.type='file';inp.accept='.zip';inp.style.display='none';inp.id='customLevelsImportInput';loc.appendChild(inp);
+ btn.onclick=()=>inp.click();
+ inp.onchange=async ()=>{const f=inp.files&&inp.files[0];if(!f)return;try{await importCustomZipFile(f);}catch(err){alert('Ошибка ZIP: '+err.message);}inp.value='';};
+}
+function startCustomLevel(lv){
+ const locOverlay=document.getElementById('locationsOverlay');if(locOverlay)locOverlay.classList.remove('open');
+ const menu=document.getElementById('menuOverlay');if(menu)menu.classList.add('hidden');
+ const g=window.__game;if(!g)return;
+ window.__customLevel=lv;g.locationId='custom';g.levelNum=1;g.startGame();
+ if(g.audioManager&&g.audioManager.musicEnabled)g.audioManager.playBackground();
+ applyCustomVisuals(lv);
+}
+function applyCustomVisuals(lv){
+ const cont=document.getElementById('gameContainer'),lawn=document.querySelector('.lawn-container');if(!cont||!lawn)return;
+ let ov=document.getElementById('customLevelOverlay');
+ if(!ov){ov=document.createElement('div');ov.id='customLevelOverlay';ov.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1500;transition:opacity .5s;';cont.appendChild(ov);}
+ const s=lv.settings||{};
+ if(s.light==='night'){ov.style.background='#000';ov.style.opacity=0.55;}
+ else if(s.light==='fog'){ov.style.background='linear-gradient(180deg, '+(s.gradColor1||'#aaaaaa')+', '+(s.gradColor2||'#444444')+')';ov.style.opacity=(s.fogOpacity!=null?s.fogOpacity:100)/100;}
+ else{ov.style.background='#fff';ov.style.opacity=0;}
+ if(lv.grassData){const cells=lawn.querySelectorAll('.cell');cells.forEach((c,i)=>{if((i%2)===0)c.style.backgroundImage='url(\''+lv.grassData+'\')';});}
+ if(lv.musicData){try{if(window.__customMusic)window.__customMusic.pause();window.__customMusic=new Audio(lv.musicData);window.__customMusic.loop=true;window.__customMusic.volume=0.4;window.__customMusic.play().catch(()=>{});if(window.__game&&window.__game.audioManager)window.__game.audioManager.stopBackground();}catch(e){}}
 }
 
 function ensureUI(){
@@ -254,263 +303,126 @@ function ensureUI(){
  document.getElementById('gameContainer').appendChild(el);
  document.getElementById('locationsBack').onclick=()=>{
    const mode=document.getElementById('locationsOverlay').dataset.mode;
-   if(mode==='levels')showLocations();
-   else close();
+   if(mode==='levels')showLocations();else close();
  };
 }
+function say(t){const sp=document.getElementById('locationsSpeechText');if(sp)sp.textContent=t;}
+function randomFraza(){const arr=window.SHEKA_FRAZY||['ХЕЕЙ, Я ЖЕКА!'];return arr[Math.floor(Math.random()*arr.length)];}
+function updateCoins(){const el=document.getElementById('locationsCoins');if(el&&window.Account)el.textContent=window.Account.coins;}
+function makeRedIcon(src,cb){const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');g.drawImage(img,0,0);const data=g.getImageData(0,0,c.width,c.height);for(let i=0;i<data.data.length;i+=4){const r=data.data[i],gr=data.data[i+1],b=data.data[i+2];const lum=0.299*r+0.587*gr+0.114*b;data.data[i]=Math.min(255,lum*1.2+60);data.data[i+1]=Math.max(0,lum*0.35);data.data[i+2]=Math.max(0,lum*0.35);}g.putImageData(data,0,0);cb(c.toDataURL('image/png'));};img.onerror=()=>cb(src);img.src=src;}
 
-function say(text){
- const sp=document.getElementById('locationsSpeechText');
- if(sp)sp.textContent=text;
-}
-
-function randomFraza(){
- const arr=window.SHEKA_FRAZY||['ХЕЕЙ, Я ЖЕКА!'];
- return arr[Math.floor(Math.random()*arr.length)];
-}
-
-function updateCoins(){
- const el=document.getElementById('locationsCoins');
- if(el&&window.Account)el.textContent=window.Account.coins;
-}
-
-function makeRedIcon(src, cb){
- const img=new Image();
- img.crossOrigin='anonymous';
- img.onload=()=>{
-   const c=document.createElement('canvas');
-   c.width=img.width;c.height=img.height;
-   const g=c.getContext('2d');
-   g.drawImage(img,0,0);
-   const data=g.getImageData(0,0,c.width,c.height);
-   for(let i=0;i<data.data.length;i+=4){
-     const r=data.data[i],gr=data.data[i+1],b=data.data[i+2];
-     const lum=0.299*r+0.587*gr+0.114*b;
-     data.data[i]=Math.min(255,lum*1.2+60);
-     data.data[i+1]=Math.max(0,lum*0.35);
-     data.data[i+2]=Math.max(0,lum*0.35);
-   }
-   g.putImageData(data,0,0);
-   cb(c.toDataURL('image/png'));
- };
- img.onerror=()=>cb(src);
- img.src=src;
-}
-
-function addEndlessButton(bank, grid){
+function addEndlessButton(bank){
  if(!areTwoLocationsDone())return;
- const wrap=document.createElement('div');
- wrap.className='loc-endless-wrap';
- const btn=document.createElement('button');
- btn.className='loc-endless-btn';
- btn.id='locationsEndlessBtn';
+ const wrap=document.createElement('div');wrap.className='loc-endless-wrap';
+ const btn=document.createElement('button');btn.className='loc-endless-btn';btn.id='locationsEndlessBtn';
  btn.innerHTML='<img alt="Бесконечный режим"><span>Бесконечный режим</span>';
- const img=btn.querySelector('img');
- makeRedIcon('tutorial.gif', url=>{ img.src=url; });
- btn.addEventListener('click', ()=>{
-   const d=data();
-   if(!d)return;
+ const img=btn.querySelector('img');makeRedIcon('tutorial.gif',url=>img.src=url);
+ btn.addEventListener('click',()=>{
+   const d=data();if(!d)return;
    const allPlants=['peashooter','sunflower','ushlepok','egg','mina'];
-   const hasAll=d.purchasedPlants && allPlants.every(p=>d.purchasedPlants.includes(p));
-   if(!hasAll){
-     showEndlessConfirm();
-     return;
-   }
-   close();
-   if(window.Endless && window.Endless.start) window.Endless.start();
+   const hasAll=d.purchasedPlants&&allPlants.every(p=>d.purchasedPlants.includes(p));
+   if(!hasAll){showEndlessConfirm();return;}
+   close();if(window.Endless&&window.Endless.start)window.Endless.start();
  });
- wrap.appendChild(btn);
- bank.appendChild(wrap);
+ wrap.appendChild(btn);bank.appendChild(wrap);
 }
-
 function showEndlessConfirm(){
  let confirm=document.getElementById('endlessConfirm');
  if(!confirm){
-   confirm=document.createElement('div');
-   confirm.id='endlessConfirm';
-   confirm.innerHTML=`
-     <div class="endless-dialog">
-       <p>Вы точно хотите пойти в бесконечный режим без всех растений?</p>
-       <div class="endless-dialog-btns">
-         <button id="endlessYes">Да</button>
-         <button id="endlessNo">Нет</button>
-       </div>
-     </div>
-   `;
+   confirm=document.createElement('div');confirm.id='endlessConfirm';
+   confirm.innerHTML='<div class="endless-dialog"><p>Вы точно хотите пойти в бесконечный режим без всех растений?</p><div class="endless-dialog-btns"><button id="endlessYes">Да</button><button id="endlessNo">Нет</button></div></div>';
    const style=document.createElement('style');
-   style.textContent=`
-   #endlessConfirm{position:absolute;inset:0;z-index:6000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.75)}
-   #endlessConfirm.open{display:flex}
-   .endless-dialog{background:#fff;border:4px solid #000;border-radius:12px;padding:24px;max-width:90%;text-align:center;font-family:Arial,sans-serif}
-   .endless-dialog p{font-size:18px;font-weight:700;color:#111;margin-bottom:20px}
-   .endless-dialog-btns{display:flex;gap:16px;justify-content:center}
-   .endless-dialog-btns button{padding:10px 28px;font-size:16px;font-weight:900;border:3px solid #000;border-radius:8px;cursor:pointer}
-   #endlessYes{background:#8cd44a}
-   #endlessNo{background:#d40000;color:#fff}
-   `;
-   document.head.appendChild(style);
-   document.getElementById('gameContainer').appendChild(confirm);
-   document.getElementById('endlessYes').addEventListener('click', ()=>{
-     confirm.classList.remove('open');
-     close();
-     if(window.Endless && window.Endless.start) window.Endless.start();
-   });
-   document.getElementById('endlessNo').addEventListener('click', ()=>{
-     confirm.classList.remove('open');
-   });
+   style.textContent='#endlessConfirm{position:absolute;inset:0;z-index:6000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.75)}#endlessConfirm.open{display:flex}.endless-dialog{background:#fff;border:4px solid #000;border-radius:12px;padding:24px;max-width:90%;text-align:center;font-family:Arial,sans-serif}.endless-dialog p{font-size:18px;font-weight:700;color:#111;margin-bottom:20px}.endless-dialog-btns{display:flex;gap:16px;justify-content:center}.endless-dialog-btns button{padding:10px 28px;font-size:16px;font-weight:900;border:3px solid #000;border-radius:8px;cursor:pointer}#endlessYes{background:#8cd44a}#endlessNo{background:#d40000;color:#fff}';
+   document.head.appendChild(style);document.getElementById('gameContainer').appendChild(confirm);
+   document.getElementById('endlessYes').addEventListener('click',()=>{confirm.classList.remove('open');close();if(window.Endless&&window.Endless.start)window.Endless.start();});
+   document.getElementById('endlessNo').addEventListener('click',()=>confirm.classList.remove('open'));
  }
  confirm.classList.add('open');
 }
 
 function open(){
- ensureUI();
- showLocations();
- maybeShowEchpochmak();
- if(window.__checkEchpochmak) window.__checkEchpochmak();
+ ensureUI();showLocations();maybeShowEchpochmak();
+ if(window.__checkEchpochmak)window.__checkEchpochmak();
+ setTimeout(()=>{ensureCustomImportButton();renderCustomLevels();},200);
 }
-
 function showLocations(){
- ensureUI();
- const el=document.getElementById('locationsOverlay');
- el.classList.add('open');
- el.dataset.mode='locations';
- const bank=document.getElementById('locationsBank');
- bank.innerHTML='';
- const grid=document.createElement('div');
- grid.className='loc-grid';
+ ensureUI();const el=document.getElementById('locationsOverlay');el.classList.add('open');el.dataset.mode='locations';
+ const bank=document.getElementById('locationsBank');bank.innerHTML='';
+ const grid=document.createElement('div');grid.className='loc-grid';
  LOCATIONS.forEach(loc=>{
    const unlocked=isLocationUnlocked(loc.id),done=progress(loc.id).levelsDone;
-   const slot=document.createElement('div');
-   slot.className='loc-slot'+(unlocked?'':' locked');
+   const slot=document.createElement('div');slot.className='loc-slot'+(unlocked?'':' locked');
    let html='<img class="loc-slot-img" src="'+loc.icon+'" alt="">';
-   if(unlocked){
-     html+='<div class="loc-slot-tag">'+loc.name+' '+done+'/'+loc.levels+'</div>';
-   } else {
-     html+='<div class="loc-slot-tag">Пройдено '+done+'/'+loc.levels+'</div>';
-   }
+   if(unlocked)html+='<div class="loc-slot-tag">'+loc.name+' '+done+'/'+loc.levels+'</div>';
+   else html+='<div class="loc-slot-tag">Пройдено '+done+'/'+loc.levels+'</div>';
    slot.innerHTML=html;
    slot.onclick=()=>{
-     if(!unlocked){
-       const g=window.__game;
-       if(g&&g.audioManager)g.audioManager.playSound('pause');
-       say('ЭТА ЛОКАЦИЯ ЗАКРЫТА! ПРОЙДИ ПРЕДЫДУЩУЮ.');
-       return;
-     }
-     say(loc.name.toUpperCase()+': ВЫБЕРИ УРОВЕНЬ');
-     showLevels(loc.id);
+     if(!unlocked){const g=window.__game;if(g&&g.audioManager)g.audioManager.playSound('pause');say('ЭТА ЛОКАЦИЯ ЗАКРЫТА! ПРОЙДИ ПРЕДЫДУЩУЮ.');return;}
+     say(loc.name.toUpperCase()+': ВЫБЕРИ УРОВЕНЬ');showLevels(loc.id);
    };
    grid.appendChild(slot);
  });
- bank.appendChild(grid);
- addEndlessButton(bank, grid);
+ bank.appendChild(grid);addEndlessButton(bank);
  const zheka=document.getElementById('locationsZheka');
- if(zheka&&!zheka.dataset.bound){
-   zheka.dataset.bound='1';
-   zheka.addEventListener('click',()=>say(randomFraza()));
- }
+ if(zheka&&!zheka.dataset.bound){zheka.dataset.bound='1';zheka.addEventListener('click',()=>say(randomFraza()));}
  updateCoins();
+ setTimeout(()=>{ensureCustomImportButton();renderCustomLevels();},100);
 }
-
 function showLevels(id){
  const loc=LOCATIONS.find(x=>x.id===id);if(!loc)return;
- const el=document.getElementById('locationsOverlay');
- el.dataset.mode='levels';
- const bank=document.getElementById('locationsBank');
- bank.innerHTML='';
- const grid=document.createElement('div');
- grid.className='level-grid';
+ const el=document.getElementById('locationsOverlay');el.dataset.mode='levels';
+ const bank=document.getElementById('locationsBank');bank.innerHTML='';
+ const grid=document.createElement('div');grid.className='level-grid';
  const doneCount=progress(id).levelsDone;
  for(let n=1;n<=loc.levels;n++){
    const done=doneCount>=n,unlocked=isLevelUnlocked(id,n);
-   const btn=document.createElement('button');
-   btn.className='level-btn'+(done?' done':unlocked?'':' locked');
-   btn.textContent=n;
+   const btn=document.createElement('button');btn.className='level-btn'+(done?' done':unlocked?'':' locked');btn.textContent=n;
    btn.onclick=()=>{
-     if(loc.locked){
-       openHawaiiOverlay();
-       return;
-     }
-     if(!unlocked){
-       const g=window.__game;
-       if(g&&g.audioManager)g.audioManager.playSound('pause');
-       say('ЭТОТ УРОВЕНЬ ЗАКРЫТ! ПРОЙДИ ПРЕДЫДУЩИЙ.');
-       return;
-     }
-     current={locId:id,levelNum:n};
-     close();
-     const menu=document.getElementById('menuOverlay');
-     if(menu)menu.classList.add('hidden');
-     const g=window.__game;
-     if(g){
-       g.startGame();
-       if(g.audioManager.musicEnabled)g.audioManager.playBackground();
-     }
+     if(loc.locked){openHawaiiOverlay();return;}
+     if(!unlocked){const g=window.__game;if(g&&g.audioManager)g.audioManager.playSound('pause');say('ЭТОТ УРОВЕНЬ ЗАКРЫТ! ПРОЙДИ ПРЕДЫДУЩИЙ.');return;}
+     current={locId:id,levelNum:n};close();
+     const menu=document.getElementById('menuOverlay');if(menu)menu.classList.add('hidden');
+     const g=window.__game;if(g){g.startGame();if(g.audioManager.musicEnabled)g.audioManager.playBackground();}
    };
    grid.appendChild(btn);
  }
- bank.appendChild(grid);
- say(loc.name.toUpperCase());
- updateCoins();
+ bank.appendChild(grid);say(loc.name.toUpperCase());updateCoins();
 }
-
 function close(){
- const el=document.getElementById('locationsOverlay');
- if(!el)return;
- el.classList.remove('open');
- el.dataset.mode='locations';
+ const el=document.getElementById('locationsOverlay');if(!el)return;
+ el.classList.remove('open');el.dataset.mode='locations';
  const menu=document.getElementById('menuOverlay');
- if(menu){
-   menu.classList.remove('hidden');
-   menu.style.display='';
-   menu.style.pointerEvents='';
-   menu.style.visibility='';
-   menu.style.opacity='';
- }
+ if(menu){menu.classList.remove('hidden');menu.style.display='';menu.style.pointerEvents='';menu.style.visibility='';menu.style.opacity='';}
  if(window.__isTutorialShop){window.__isTutorialShop=false;}
- const bank=document.getElementById('locationsBank');
- if(bank)bank.innerHTML='';
+ const bank=document.getElementById('locationsBank');if(bank)bank.innerHTML='';
+ const wrap=document.getElementById('customLevelsWrap');if(wrap)wrap.innerHTML='';
 }
-
 function onLevelComplete(id,n){markLevelDone(id,n);}
 function applyLocationVisual(id){
  const old=document.getElementById('hawaiiOverlay');if(old)old.remove();
  const lawn=document.querySelector('.lawn-container');if(!lawn)return;
- if(id==='loc2'){
-   const ov=document.createElement('div');ov.id='hawaiiOverlay';lawn.appendChild(ov);
-   startHawaiiDayCycle();
- } else {
-   stopHawaiiDayCycle();
- }
+ if(id==='loc2'){const ov=document.createElement('div');ov.id='hawaiiOverlay';lawn.appendChild(ov);startHawaiiDayCycle();}
+ else stopHawaiiDayCycle();
 }
-
 function patchStartGame(){
- if(!window.Game || !window.Game.prototype) return;
- if(window.Game.prototype.__locPatched) return;
- window.Game.prototype.__locPatched = true;
- const origStart = window.Game.prototype.startGame;
- if(typeof origStart !== 'function') return;
- window.Game.prototype.startGame = function(){
-   const campaign = window.Locations && window.Locations.getCurrentLevel && window.Locations.getCurrentLevel();
+ if(!window.Game||!window.Game.prototype)return;
+ if(window.Game.prototype.__locPatched)return;
+ window.Game.prototype.__locPatched=true;
+ const origStart=window.Game.prototype.startGame;if(typeof origStart!=='function')return;
+ window.Game.prototype.startGame=function(){
+   const campaign=window.Locations&&window.Locations.getCurrentLevel&&window.Locations.getCurrentLevel();
    if(campaign){
-     const loc = LOCATIONS.find(x => x.id === campaign.locId);
-     if(loc && loc.locked){
-       openHawaiiOverlay();
-       return;
-     }
+     const loc=LOCATIONS.find(x=>x.id===campaign.locId);
+     if(loc&&loc.locked){openHawaiiOverlay();return;}
    }
-   return origStart.apply(this, arguments);
+   return origStart.apply(this,arguments);
  };
 }
-
 window.Locations={open,showMenu:showLocations,isLocationUnlocked,isLevelUnlocked,markLevelDone,getZoneZombies,getCurrentLevel,onLevelComplete,applyLocationVisual,maybeShowEchpochmak,areTwoLocationsDone,openHawaiiOverlay,closeHawaiiOverlay,startHawaiiDayCycle,stopHawaiiDayCycle,locations:LOCATIONS};
 window.addEventListener('load',()=>{
- ensureUI();
- const start=document.getElementById('startBtn');
- if(start)start.alt='Локации';
- setTimeout(patchStartGame, 300);
- setTimeout(patchStartGame, 1000);
- setTimeout(patchHawaiiGameplay, 300);
- setTimeout(patchHawaiiGameplay, 1000);
- setTimeout(patchHawaiiGameplay, 2500);
+ ensureUI();const start=document.getElementById('startBtn');if(start)start.alt='Локации';
+ setTimeout(patchStartGame,300);setTimeout(patchStartGame,1000);
+ setTimeout(patchHawaiiGameplay,300);setTimeout(patchHawaiiGameplay,1000);setTimeout(patchHawaiiGameplay,2500);
+ setTimeout(()=>{ensureCustomImportButton();renderCustomLevels();},1500);
 });
 })();
